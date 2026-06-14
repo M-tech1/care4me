@@ -1,0 +1,334 @@
+"use client";
+import AppLayout from "@/components/layout/AppLayout";
+import { useState, useEffect } from "react";
+import { Save, Plus, X, Shield, User, Activity, ChevronDown, Loader2 } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
+import { getUserProfile, saveUserProfile } from "@/lib/firebase/db";
+
+const BLOOD_GROUPS = ["A+","A-","B+","B-","AB+","AB-","O+","O-"];
+const ZONES = ["North Central","North East","North West","South East","South South","South West"];
+const CONDITIONS_LIST = ["Malaria","Typhoid fever","Hypertension","Diabetes","Sickle cell disease","Tuberculosis","Peptic ulcer","Fibroids","Asthma"];
+
+interface ProfileForm {
+  fullName: string;
+  age: string;
+  gender: string;
+  bloodGroup: string;
+  geopoliticalZone: string;
+  isPregnant: boolean;
+  pregnancyWeeks: string;
+  conditions: string[];
+  allergies: string[];
+  medications: string[];
+  pastSurgeries: string[];
+}
+
+const EMPTY_FORM: ProfileForm = {
+  fullName: "",
+  age: "",
+  gender: "",
+  bloodGroup: "",
+  geopoliticalZone: "",
+  isPregnant: false,
+  pregnancyWeeks: "",
+  conditions: [],
+  allergies: [],
+  medications: [],
+  pastSurgeries: [],
+};
+
+function completionPct(form: ProfileForm): number {
+  const checks = [
+    !!form.fullName,
+    !!form.age,
+    !!form.gender,
+    !!form.bloodGroup,
+    !!form.geopoliticalZone,
+    form.conditions.length > 0,
+  ];
+  return Math.round((checks.filter(Boolean).length / checks.length) * 100);
+}
+
+function Tag({ label, onRemove }: { label: string; onRemove: () => void }) {
+  return (
+    <span className="flex items-center gap-1.5 bg-forest-900/60 border border-forest-600/30 text-forest-300 text-xs font-body px-2.5 py-1.5 rounded-xl">
+      {label}
+      <button onClick={onRemove} className="text-forest-500 hover:text-red-400 transition-colors">
+        <X size={11} />
+      </button>
+    </span>
+  );
+}
+
+function TagInput({ label, values, onChange, placeholder, suggestions = [] }: {
+  label: string; values: string[]; onChange: (v: string[]) => void;
+  placeholder: string; suggestions?: string[];
+}) {
+  const [inp, setInp] = useState("");
+  const [showSugg, setShowSugg] = useState(false);
+  const add = (v: string) => { const t = v.trim(); if (t && !values.includes(t)) onChange([...values, t]); setInp(""); setShowSugg(false); };
+  const filtered = suggestions.filter(s => !values.includes(s) && s.toLowerCase().includes(inp.toLowerCase())).slice(0, 5);
+
+  return (
+    <div className="relative">
+      <label className="block text-xs font-mono text-clay/40 uppercase tracking-widest mb-2">{label}</label>
+      <div className="glass border border-white/8 focus-within:border-forest-500/40 rounded-2xl p-3 transition-all min-h-[52px]">
+        <div className="flex flex-wrap gap-2 mb-2">
+          {values.map(v => <Tag key={v} label={v} onRemove={() => onChange(values.filter(x => x !== v))} />)}
+        </div>
+        <input value={inp}
+          onChange={e => { setInp(e.target.value); setShowSugg(true); }}
+          onFocus={() => setShowSugg(true)}
+          onBlur={() => setTimeout(() => setShowSugg(false), 150)}
+          onKeyDown={e => { if (e.key === "Enter" || e.key === ",") { e.preventDefault(); add(inp); } }}
+          placeholder={values.length === 0 ? placeholder : "Add more..."}
+          className="bg-transparent text-sm font-body text-clay placeholder-clay/25 outline-none w-full"
+        />
+      </div>
+      {showSugg && filtered.length > 0 && (
+        <div className="absolute top-full left-0 right-0 mt-1 glass border border-white/10 rounded-xl overflow-hidden z-10">
+          {filtered.map(s => (
+            <button key={s} onMouseDown={() => add(s)}
+              className="w-full text-left px-4 py-2.5 text-sm font-body text-clay/70 hover:bg-white/5 hover:text-clay flex items-center gap-2 transition-colors">
+              <Plus size={12} className="text-forest-400" />{s}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Select({ label, value, onChange, options, placeholder }: {
+  label: string; value: string; onChange: (v: string) => void;
+  options: string[]; placeholder: string;
+}) {
+  return (
+    <div>
+      <label className="block text-xs font-mono text-clay/40 uppercase tracking-widest mb-2">{label}</label>
+      <div className="relative">
+        <select value={value} onChange={e => onChange(e.target.value)}
+          className="w-full glass border border-white/8 focus:border-forest-500/40 rounded-2xl px-4 py-3 text-sm font-body text-clay bg-transparent outline-none appearance-none cursor-pointer transition-all">
+          <option value="" className="bg-forest-950">{placeholder}</option>
+          {options.map(o => <option key={o} value={o} className="bg-forest-950">{o}</option>)}
+        </select>
+        <ChevronDown size={14} className="absolute right-4 top-1/2 -translate-y-1/2 text-clay/30 pointer-events-none" />
+      </div>
+    </div>
+  );
+}
+
+export default function ProfilePage() {
+  const { user } = useAuth();
+  const [form, setForm] = useState<ProfileForm>(EMPTY_FORM);
+  const [loadingProfile, setLoadingProfile] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!user) return;
+    getUserProfile(user.uid)
+      .then(profile => {
+        if (profile) {
+          setForm({
+            fullName:        profile.fullName ?? "",
+            age:             profile.age ?? "",
+            gender:          profile.gender ?? "",
+            bloodGroup:      profile.bloodGroup ?? "",
+            geopoliticalZone: profile.geopoliticalZone ?? "",
+            isPregnant:      profile.isPregnant ?? false,
+            pregnancyWeeks:  profile.pregnancyWeeks ?? "",
+            conditions:      profile.conditions ?? [],
+            allergies:       profile.allergies ?? [],
+            medications:     profile.medications ?? [],
+            pastSurgeries:   profile.pastSurgeries ?? [],
+          });
+        }
+      })
+      .catch(console.error)
+      .finally(() => setLoadingProfile(false));
+  }, [user]);
+
+  const f = (key: keyof ProfileForm) => (v: string) => setForm(x => ({ ...x, [key]: v }));
+
+  const save = async () => {
+    if (!user) return;
+    setSaving(true);
+    setError("");
+    try {
+      await saveUserProfile({
+        uid:              user.uid,
+        email:            user.email ?? "",
+        fullName:         form.fullName,
+        age:              form.age,
+        gender:           form.gender,
+        bloodGroup:       form.bloodGroup,
+        geopoliticalZone: form.geopoliticalZone,
+        isPregnant:       form.isPregnant,
+        pregnancyWeeks:   form.pregnancyWeeks,
+        conditions:       form.conditions,
+        allergies:        form.allergies,
+        medications:      form.medications,
+        pastSurgeries:    form.pastSurgeries,
+        tipsRead:         [],
+      });
+      setSaved(true);
+      setTimeout(() => setSaved(false), 3000);
+    } catch {
+      setError("Failed to save. Please try again.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const pct = completionPct(form);
+
+  if (loadingProfile) {
+    return (
+      <AppLayout>
+        <div className="h-full flex items-center justify-center">
+          <Loader2 size={24} className="text-forest-400 animate-spin" />
+        </div>
+      </AppLayout>
+    );
+  }
+
+  return (
+    <AppLayout>
+      <div className="h-full overflow-y-auto">
+        <div className="max-w-2xl mx-auto px-4 lg:px-6 py-6 pb-28 lg:pb-8">
+
+          {/* Header */}
+          <div className="mb-7">
+            <div className="flex items-center gap-3 mb-3">
+              <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-gold/20 to-amber-700/20 border border-gold/20 flex items-center justify-center">
+                <User size={20} className="text-gold" />
+              </div>
+              <div>
+                <h1 className="font-display font-semibold text-clay text-xl">Health Profile</h1>
+                <p className="text-xs font-body text-clay/30">Personalizes your AI triage and health tips</p>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3 glass border border-forest-500/15 rounded-2xl p-4">
+              <Shield size={16} className="text-forest-400 flex-shrink-0 mt-0.5" />
+              <p className="text-xs font-body text-clay/40 leading-relaxed">
+                Your medical data is <span className="text-forest-400">AES-256 encrypted</span> before storage and protected under Nigeria's Data Protection Regulation (NDPR). It is never shared without your explicit consent.
+              </p>
+            </div>
+          </div>
+
+          {/* Completion bar */}
+          <div className="mb-6">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-mono text-clay/30">Profile completion</span>
+              <span className="text-xs font-mono text-forest-400">{pct}%</span>
+            </div>
+            <div className="h-1.5 bg-white/5 rounded-full overflow-hidden">
+              <div className="h-full bg-gradient-to-r from-forest-500 to-forest-400 rounded-full transition-all duration-500" style={{ width: `${pct}%` }} />
+            </div>
+          </div>
+
+          {error && (
+            <div className="mb-4 px-4 py-3 rounded-2xl bg-red-500/10 border border-red-500/20 text-sm font-body text-red-400">
+              {error}
+            </div>
+          )}
+
+          <div className="space-y-5">
+            {/* Personal info */}
+            <div className="glass border border-white/8 rounded-2xl p-5">
+              <div className="flex items-center gap-2 mb-5">
+                <Activity size={14} className="text-forest-400" />
+                <h2 className="text-xs font-mono text-clay/40 uppercase tracking-widest">Personal Information</h2>
+              </div>
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-xs font-mono text-clay/40 uppercase tracking-widest mb-2">Full Name</label>
+                  <input value={form.fullName} onChange={e => setForm(x => ({ ...x, fullName: e.target.value }))}
+                    className="w-full glass border border-white/8 focus:border-forest-500/40 rounded-2xl px-4 py-3 text-sm font-body text-clay bg-transparent outline-none transition-all placeholder-clay/25"
+                    placeholder="Your full name" />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-mono text-clay/40 uppercase tracking-widest mb-2">Age</label>
+                    <input type="number" value={form.age} onChange={e => setForm(x => ({ ...x, age: e.target.value }))} min={0} max={120}
+                      className="w-full glass border border-white/8 focus:border-forest-500/40 rounded-2xl px-4 py-3 text-sm font-body text-clay bg-transparent outline-none transition-all"
+                      placeholder="e.g. 32" />
+                  </div>
+                  <Select label="Gender" value={form.gender} onChange={f("gender")} options={["male","female","other"]} placeholder="Select" />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <Select label="Blood Group" value={form.bloodGroup} onChange={f("bloodGroup")} options={BLOOD_GROUPS} placeholder="Unknown" />
+                  <Select label="Region" value={form.geopoliticalZone} onChange={f("geopoliticalZone")} options={ZONES} placeholder="Select zone" />
+                </div>
+
+                {form.gender === "female" && (
+                  <div className="border-t border-white/5 pt-4">
+                    <div className="flex items-center justify-between mb-3">
+                      <label className="text-sm font-body text-clay/60">Currently Pregnant</label>
+                      <button onClick={() => setForm(x => ({ ...x, isPregnant: !x.isPregnant }))}
+                        className={`relative w-12 h-6 rounded-full transition-all ${form.isPregnant ? "bg-forest-500" : "bg-white/10"}`}>
+                        <span className={`absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-all ${form.isPregnant ? "left-6" : "left-0.5"}`} />
+                      </button>
+                    </div>
+                    {form.isPregnant && (
+                      <input type="number" value={form.pregnancyWeeks}
+                        onChange={e => setForm(x => ({ ...x, pregnancyWeeks: e.target.value }))}
+                        placeholder="Weeks pregnant (e.g. 28)" min={1} max={42}
+                        className="w-full bg-forest-900/30 border border-forest-500/20 rounded-2xl px-4 py-3 text-sm font-body text-clay outline-none placeholder-clay/30"
+                      />
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Medical history */}
+            <div className="glass border border-white/8 rounded-2xl p-5 space-y-5">
+              <div className="flex items-center gap-2 mb-1">
+                <Shield size={14} className="text-forest-400" />
+                <h2 className="text-xs font-mono text-clay/40 uppercase tracking-widest">Medical History</h2>
+              </div>
+              <TagInput label="Chronic Conditions" values={form.conditions}
+                onChange={v => setForm(x => ({ ...x, conditions: v }))}
+                placeholder="e.g. Malaria, Hypertension..." suggestions={CONDITIONS_LIST} />
+              <TagInput label="Known Allergies" values={form.allergies}
+                onChange={v => setForm(x => ({ ...x, allergies: v }))}
+                placeholder="e.g. Penicillin, Peanuts..." />
+              <TagInput label="Current Medications" values={form.medications}
+                onChange={v => setForm(x => ({ ...x, medications: v }))}
+                placeholder="e.g. Amlodipine, Metformin..." />
+              <TagInput label="Past Surgeries" values={form.pastSurgeries}
+                onChange={v => setForm(x => ({ ...x, pastSurgeries: v }))}
+                placeholder="e.g. Appendectomy, C-section..." />
+            </div>
+
+            {/* Save */}
+            <button onClick={save} disabled={saving}
+              className={`w-full py-4 rounded-2xl font-body font-semibold text-sm flex items-center justify-center gap-2 transition-all ${
+                saved ? "bg-forest-600/30 border border-forest-500/40 text-forest-400"
+                : saving ? "glass border border-white/8 text-clay/30 cursor-not-allowed"
+                : "bg-gradient-to-r from-forest-500 to-forest-600 hover:from-forest-400 hover:to-forest-500 text-white shadow-xl shadow-forest-900/50"
+              }`}>
+              {saving ? (
+                <><Loader2 size={16} className="animate-spin" />Saving...</>
+              ) : saved ? (
+                <><div className="w-4 h-4 rounded-full bg-forest-400 flex items-center justify-center text-white text-xs">✓</div>Profile saved!</>
+              ) : (
+                <><Save size={16} />Save Health Profile</>
+              )}
+            </button>
+
+            <p className="text-center text-xs font-body text-clay/20 pb-2">
+              Your profile is used only to personalize your Care4Me experience.
+            </p>
+          </div>
+        </div>
+      </div>
+    </AppLayout>
+  );
+}

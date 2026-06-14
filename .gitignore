@@ -1,0 +1,20 @@
+# env
+.env.local
+.env*.local
+
+# dependencies
+node_modules/
+
+# Next.js
+.next/
+out/
+
+# TypeScript
+tsconfig.tsbuildinfo
+
+# OS
+.DS_Store
+**/.DS_Store
+
+# Vercel
+.vercel
