@@ -1,4 +1,5 @@
 import type { TriageResponse, UserProfile, ClinicalContext } from "@/types";
+import { displayAge } from "@/lib/profile";
 
 const DISCLAIMER = "Care4Me is not a doctor and cannot diagnose medical conditions. This is for educational guidance only. Always consult a qualified Nigerian healthcare professional.";
 
@@ -147,8 +148,14 @@ function pickMockResponse(message: string): TriageResponse {
 
 function toClinicalContext(profile?: UserProfile): ClinicalContext | undefined {
   if (!profile) return undefined;
-  const { age, gender, bloodGroup, geopoliticalZone, isPregnant, pregnancyWeeks, conditions, allergies, medications } = profile;
-  return { age, gender, bloodGroup, geopoliticalZone, isPregnant, pregnancyWeeks, conditions, allergies, medications };
+  const {
+    gender, bloodGroup, geopoliticalZone, isPregnant, pregnancyWeeks, conditions, allergies, medications,
+    genotype, heightCm, weightKg, familyHistory, smoking, alcohol, state,
+  } = profile;
+  return {
+    age: displayAge(profile), gender, bloodGroup, geopoliticalZone, isPregnant, pregnancyWeeks, conditions, allergies, medications,
+    genotype, heightCm, weightKg, familyHistory, smoking, alcohol, state,
+  };
 }
 
 export async function triageSymptoms(

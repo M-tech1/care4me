@@ -3,51 +3,108 @@ import AppLayout from "@/components/layout/AppLayout";
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import type { User as FirebaseUser } from "firebase/auth";
-import { Save, Plus, X, Shield, User, Activity, ChevronDown, Loader2, Download, Trash2, Database } from "lucide-react";
+import { Save, Plus, X, Shield, User, Activity, ChevronDown, Loader2, Download, Trash2, Database, Phone, CreditCard } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { getUserProfile, saveUserProfile, exportUserData, deleteAllUserData } from "@/lib/firebase/db";
 import { hasPasswordLogin, reauthenticate, deleteAccount } from "@/lib/firebase/auth";
+import { STATES, zoneForState } from "@/lib/nigeria";
+import { ageFromDob } from "@/lib/profile";
+import type { UserProfile, Genotype, SmokingStatus, AlcoholUse } from "@/types";
 
 const BLOOD_GROUPS = ["A+","A-","B+","B-","AB+","AB-","O+","O-"];
-const ZONES = ["North Central","North East","North West","South East","South South","South West"];
+const GENOTYPES: Genotype[] = ["AA","AS","AC","SS","SC"];
+const SMOKING: SmokingStatus[] = ["never","former","current"];
+const ALCOHOL: AlcoholUse[] = ["none","occasional","regular"];
 const CONDITIONS_LIST = ["Malaria","Typhoid fever","Hypertension","Diabetes","Sickle cell disease","Tuberculosis","Peptic ulcer","Fibroids","Asthma"];
 
 interface ProfileForm {
   fullName: string;
+  phone: string;
+  dateOfBirth: string;
   age: string;
   gender: string;
   bloodGroup: string;
+  genotype: string;
+  state: string;
   geopoliticalZone: string;
+  heightCm: string;
+  weightKg: string;
   isPregnant: boolean;
   pregnancyWeeks: string;
   conditions: string[];
   allergies: string[];
   medications: string[];
   pastSurgeries: string[];
+  familyHistory: string[];
+  smoking: string;
+  alcohol: string;
+  emergencyName: string;
+  emergencyRelationship: string;
+  emergencyPhone: string;
+  insuranceProvider: string;
+  insuranceNumber: string;
+  preferredHospital: string;
 }
 
 const EMPTY_FORM: ProfileForm = {
-  fullName: "",
-  age: "",
-  gender: "",
-  bloodGroup: "",
-  geopoliticalZone: "",
-  isPregnant: false,
-  pregnancyWeeks: "",
-  conditions: [],
-  allergies: [],
-  medications: [],
-  pastSurgeries: [],
+  fullName: "", phone: "", dateOfBirth: "", age: "", gender: "", bloodGroup: "", genotype: "",
+  state: "", geopoliticalZone: "", heightCm: "", weightKg: "",
+  isPregnant: false, pregnancyWeeks: "",
+  conditions: [], allergies: [], medications: [], pastSurgeries: [], familyHistory: [],
+  smoking: "", alcohol: "",
+  emergencyName: "", emergencyRelationship: "", emergencyPhone: "",
+  insuranceProvider: "", insuranceNumber: "", preferredHospital: "",
 };
+
+function profileToForm(p: UserProfile): ProfileForm {
+  return {
+    fullName: p.fullName ?? "", phone: p.phone ?? "", dateOfBirth: p.dateOfBirth ?? "", age: p.age ?? "",
+    gender: p.gender ?? "", bloodGroup: p.bloodGroup ?? "", genotype: p.genotype ?? "",
+    state: p.state ?? "", geopoliticalZone: p.geopoliticalZone ?? "", heightCm: p.heightCm ?? "", weightKg: p.weightKg ?? "",
+    isPregnant: p.isPregnant ?? false, pregnancyWeeks: p.pregnancyWeeks ?? "",
+    conditions: p.conditions ?? [], allergies: p.allergies ?? [], medications: p.medications ?? [],
+    pastSurgeries: p.pastSurgeries ?? [], familyHistory: p.familyHistory ?? [],
+    smoking: p.smoking ?? "", alcohol: p.alcohol ?? "",
+    emergencyName: p.emergencyContact?.name ?? "", emergencyRelationship: p.emergencyContact?.relationship ?? "",
+    emergencyPhone: p.emergencyContact?.phone ?? "",
+    insuranceProvider: p.insuranceProvider ?? "", insuranceNumber: p.insuranceNumber ?? "",
+    preferredHospital: p.preferredHospital ?? "",
+  };
+}
+
+function formToProfile(uid: string, email: string, form: ProfileForm, tipsRead: string[]): UserProfile {
+  const dobAge = ageFromDob(form.dateOfBirth);
+  return {
+    uid, email, tipsRead,
+    fullName: form.fullName, phone: form.phone,
+    dateOfBirth: form.dateOfBirth,
+    age: dobAge !== undefined ? String(dobAge) : form.age,
+    gender: form.gender, bloodGroup: form.bloodGroup,
+    ...(form.genotype ? { genotype: form.genotype as Genotype } : {}),
+    state: form.state,
+    geopoliticalZone: zoneForState(form.state) ?? form.geopoliticalZone,
+    heightCm: form.heightCm, weightKg: form.weightKg,
+    isPregnant: form.isPregnant, pregnancyWeeks: form.pregnancyWeeks,
+    conditions: form.conditions, allergies: form.allergies, medications: form.medications,
+    pastSurgeries: form.pastSurgeries, familyHistory: form.familyHistory,
+    ...(form.smoking ? { smoking: form.smoking as SmokingStatus } : {}),
+    ...(form.alcohol ? { alcohol: form.alcohol as AlcoholUse } : {}),
+    emergencyContact: { name: form.emergencyName, relationship: form.emergencyRelationship, phone: form.emergencyPhone },
+    insuranceProvider: form.insuranceProvider, insuranceNumber: form.insuranceNumber,
+    preferredHospital: form.preferredHospital,
+  };
+}
 
 function completionPct(form: ProfileForm): number {
   const checks = [
     !!form.fullName,
-    !!form.age,
+    !!(form.dateOfBirth || form.age),
     !!form.gender,
     !!form.bloodGroup,
-    !!form.geopoliticalZone,
+    !!form.genotype,
+    !!form.state,
     form.conditions.length > 0,
+    !!(form.emergencyName && form.emergencyPhone),
   ];
   return Math.round((checks.filter(Boolean).length / checks.length) * 100);
 }
@@ -102,6 +159,18 @@ function TagInput({ label, values, onChange, placeholder, suggestions = [] }: {
   );
 }
 
+function TextField({ label, value, onChange, placeholder, type = "text" }: {
+  label: string; value: string; onChange: (v: string) => void; placeholder?: string; type?: string;
+}) {
+  return (
+    <div>
+      <label className="block text-xs font-mono text-clay/40 uppercase tracking-widest mb-2">{label}</label>
+      <input type={type} value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder}
+        className="w-full glass border border-veil/8 focus:border-forest-500/40 rounded-2xl px-4 py-3 text-sm font-body text-clay bg-transparent outline-none transition-all placeholder-clay/25" />
+    </div>
+  );
+}
+
 function Select({ label, value, onChange, options, placeholder }: {
   label: string; value: string; onChange: (v: string) => void;
   options: string[]; placeholder: string;
@@ -124,6 +193,7 @@ function Select({ label, value, onChange, options, placeholder }: {
 export default function ProfilePage() {
   const { user } = useAuth();
   const [form, setForm] = useState<ProfileForm>(EMPTY_FORM);
+  const [tipsRead, setTipsRead] = useState<string[]>([]);
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -134,19 +204,8 @@ export default function ProfilePage() {
     getUserProfile(user.uid)
       .then(profile => {
         if (profile) {
-          setForm({
-            fullName:        profile.fullName ?? "",
-            age:             profile.age ?? "",
-            gender:          profile.gender ?? "",
-            bloodGroup:      profile.bloodGroup ?? "",
-            geopoliticalZone: profile.geopoliticalZone ?? "",
-            isPregnant:      profile.isPregnant ?? false,
-            pregnancyWeeks:  profile.pregnancyWeeks ?? "",
-            conditions:      profile.conditions ?? [],
-            allergies:       profile.allergies ?? [],
-            medications:     profile.medications ?? [],
-            pastSurgeries:   profile.pastSurgeries ?? [],
-          });
+          setForm(profileToForm(profile));
+          setTipsRead(profile.tipsRead ?? []);
         }
       })
       .catch(console.error)
@@ -160,22 +219,7 @@ export default function ProfilePage() {
     setSaving(true);
     setError("");
     try {
-      await saveUserProfile({
-        uid:              user.uid,
-        email:            user.email ?? "",
-        fullName:         form.fullName,
-        age:              form.age,
-        gender:           form.gender,
-        bloodGroup:       form.bloodGroup,
-        geopoliticalZone: form.geopoliticalZone,
-        isPregnant:       form.isPregnant,
-        pregnancyWeeks:   form.pregnancyWeeks,
-        conditions:       form.conditions,
-        allergies:        form.allergies,
-        medications:      form.medications,
-        pastSurgeries:    form.pastSurgeries,
-        tipsRead:         [],
-      });
+      await saveUserProfile(formToProfile(user.uid, user.email ?? "", form, tipsRead));
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);
     } catch {
@@ -255,9 +299,14 @@ export default function ProfilePage() {
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
+                  <TextField label="Date of Birth" type="date" value={form.dateOfBirth} onChange={f("dateOfBirth")} />
+                  <TextField label="Phone" type="tel" value={form.phone} onChange={f("phone")} placeholder="e.g. 0803 123 4567" />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-mono text-clay/40 uppercase tracking-widest mb-2">Age</label>
-                    <input type="number" value={form.age} onChange={e => setForm(x => ({ ...x, age: e.target.value }))} min={0} max={120}
+                    <label className="block text-xs font-mono text-clay/40 uppercase tracking-widest mb-2">Age{form.dateOfBirth ? " (from DOB)" : ""}</label>
+                    <input type="number" value={ageFromDob(form.dateOfBirth)?.toString() ?? form.age} disabled={!!form.dateOfBirth} onChange={e => setForm(x => ({ ...x, age: e.target.value }))} min={0} max={120}
                       className="w-full glass border border-veil/8 focus:border-forest-500/40 rounded-2xl px-4 py-3 text-sm font-body text-clay bg-transparent outline-none transition-all"
                       placeholder="e.g. 32" />
                   </div>
@@ -266,7 +315,20 @@ export default function ProfilePage() {
 
                 <div className="grid grid-cols-2 gap-4">
                   <Select label="Blood Group" value={form.bloodGroup} onChange={f("bloodGroup")} options={BLOOD_GROUPS} placeholder="Unknown" />
-                  <Select label="Region" value={form.geopoliticalZone} onChange={f("geopoliticalZone")} options={ZONES} placeholder="Select zone" />
+                  <Select label="Genotype" value={form.genotype} onChange={f("genotype")} options={GENOTYPES} placeholder="Unknown" />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <Select label="State" value={form.state} onChange={f("state")} options={STATES} placeholder="Select state" />
+                  <div>
+                    <label className="block text-xs font-mono text-clay/40 uppercase tracking-widest mb-2">Region</label>
+                    <p className="px-4 py-3 text-sm font-body text-clay/50">{zoneForState(form.state) ?? (form.geopoliticalZone || "Set from state")}</p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <TextField label="Height (cm)" type="number" value={form.heightCm} onChange={f("heightCm")} placeholder="e.g. 170" />
+                  <TextField label="Weight (kg)" type="number" value={form.weightKg} onChange={f("weightKg")} placeholder="e.g. 68" />
                 </div>
 
                 {form.gender === "female" && (
@@ -308,6 +370,39 @@ export default function ProfilePage() {
               <TagInput label="Past Surgeries" values={form.pastSurgeries}
                 onChange={v => setForm(x => ({ ...x, pastSurgeries: v }))}
                 placeholder="e.g. Appendectomy, C-section..." />
+              <TagInput label="Family History" values={form.familyHistory}
+                onChange={v => setForm(x => ({ ...x, familyHistory: v }))}
+                placeholder="e.g. Diabetes (mother), Sickle cell..." suggestions={CONDITIONS_LIST} />
+              <div className="grid grid-cols-2 gap-4">
+                <Select label="Smoking" value={form.smoking} onChange={f("smoking")} options={SMOKING} placeholder="Select" />
+                <Select label="Alcohol" value={form.alcohol} onChange={f("alcohol")} options={ALCOHOL} placeholder="Select" />
+              </div>
+            </div>
+
+            {/* Emergency contact */}
+            <div className="glass border border-veil/8 rounded-2xl p-5 space-y-4">
+              <div className="flex items-center gap-2 mb-1">
+                <Phone size={14} className="text-forest-400" />
+                <h2 className="text-xs font-mono text-clay/40 uppercase tracking-widest">Emergency Contact</h2>
+              </div>
+              <TextField label="Name" value={form.emergencyName} onChange={f("emergencyName")} placeholder="Who should we contact?" />
+              <div className="grid grid-cols-2 gap-4">
+                <TextField label="Relationship" value={form.emergencyRelationship} onChange={f("emergencyRelationship")} placeholder="e.g. Sister" />
+                <TextField label="Phone" type="tel" value={form.emergencyPhone} onChange={f("emergencyPhone")} placeholder="e.g. 0803 123 4567" />
+              </div>
+            </div>
+
+            {/* Insurance & care */}
+            <div className="glass border border-veil/8 rounded-2xl p-5 space-y-4">
+              <div className="flex items-center gap-2 mb-1">
+                <CreditCard size={14} className="text-forest-400" />
+                <h2 className="text-xs font-mono text-clay/40 uppercase tracking-widest">Insurance &amp; Care</h2>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <TextField label="NHIA / HMO" value={form.insuranceProvider} onChange={f("insuranceProvider")} placeholder="e.g. NHIA, Hygeia" />
+                <TextField label="Member Number" value={form.insuranceNumber} onChange={f("insuranceNumber")} placeholder="Your ID number" />
+              </div>
+              <TextField label="Preferred Hospital / Doctor" value={form.preferredHospital} onChange={f("preferredHospital")} placeholder="e.g. LUTH, Dr. Bello" />
             </div>
 
             {/* Save */}

@@ -45,11 +45,18 @@ function buildSystemPrompt(userProfile?: ClinicalContext | null): string {
   if (userProfile.age)             lines.push(`- Age: ${userProfile.age}`);
   if (userProfile.gender)          lines.push(`- Gender: ${userProfile.gender}`);
   if (userProfile.bloodGroup)      lines.push(`- Blood group: ${userProfile.bloodGroup}`);
-  if (userProfile.geopoliticalZone) lines.push(`- Region: ${userProfile.geopoliticalZone}, Nigeria`);
+  if (userProfile.state)           lines.push(`- Location: ${userProfile.state} State${userProfile.geopoliticalZone ? ` (${userProfile.geopoliticalZone})` : ""}, Nigeria`);
+  else if (userProfile.geopoliticalZone) lines.push(`- Region: ${userProfile.geopoliticalZone}, Nigeria`);
+  if (userProfile.genotype)        lines.push(`- Genotype: ${userProfile.genotype}`);
+  if (userProfile.heightCm)        lines.push(`- Height: ${userProfile.heightCm} cm`);
+  if (userProfile.weightKg)        lines.push(`- Weight: ${userProfile.weightKg} kg`);
+  if (userProfile.smoking)         lines.push(`- Smoking: ${userProfile.smoking}`);
+  if (userProfile.alcohol)         lines.push(`- Alcohol use: ${userProfile.alcohol}`);
   if (userProfile.isPregnant)      lines.push(`- Currently pregnant${userProfile.pregnancyWeeks ? ` (${userProfile.pregnancyWeeks} weeks)` : ""}`);
   if (userProfile.conditions?.length)  lines.push(`- Known conditions: ${userProfile.conditions.join(", ")}`);
   if (userProfile.allergies?.length)   lines.push(`- Known allergies: ${userProfile.allergies.join(", ")}`);
   if (userProfile.medications?.length) lines.push(`- Current medications: ${userProfile.medications.join(", ")}`);
+  if (userProfile.familyHistory?.length) lines.push(`- Family history: ${userProfile.familyHistory.join(", ")}`);
 
   return SYSTEM_PROMPT + lines.join("\n");
 }

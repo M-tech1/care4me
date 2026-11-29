@@ -174,13 +174,28 @@ interface UserDocument {
   email: string;
   fullName: string;
   phone?: string;
-  age?: number;
+  dateOfBirth?: string;        // ISO YYYY-MM-DD; age is derived from it when present
+  age?: string;                // legacy / fallback when no DOB
   gender?: "male" | "female" | "other";
   bloodGroup?: string;
-  geoZone?: string;
+  genotype?: "AA" | "AS" | "AC" | "SS" | "SC";
+  state?: string;              // 36 states + FCT
+  geopoliticalZone?: string;   // derived from state on save
+  heightCm?: string;
+  weightKg?: string;
+  isPregnant?: boolean;
+  pregnancyWeeks?: string;
   conditions: string[];
   medications: string[];
   allergies: string[];
+  pastSurgeries: string[];
+  familyHistory?: string[];
+  smoking?: "never" | "former" | "current";
+  alcohol?: "none" | "occasional" | "regular";
+  emergencyContact?: { name: string; relationship: string; phone: string };
+  insuranceProvider?: string;  // NHIA / HMO
+  insuranceNumber?: string;
+  preferredHospital?: string;
   tipsRead: string[];          // tip IDs marked as read
   createdAt: Timestamp;
   updatedAt: Timestamp;
