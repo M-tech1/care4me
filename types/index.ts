@@ -71,6 +71,13 @@ export interface UserProfile {
   preferredHospital?: string;
 }
 
+export interface ClinicSummaryInput {
+  profile: UserProfile | null;
+  response: TriageResponse;
+  symptoms: string[];
+  generatedAt: Date;
+}
+
 // The only profile fields sent to third-party AI providers — no name, email, phone or account ID.
 export type ClinicalContext = Partial<Pick<UserProfile,
   "age" | "gender" | "bloodGroup" | "geopoliticalZone" | "isPregnant" | "pregnancyWeeks" |
