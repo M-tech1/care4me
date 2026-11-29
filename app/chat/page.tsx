@@ -37,23 +37,23 @@ function ResponseCard({ response, agents }: { response: TriageResponse; agents?:
       )}
 
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-white/5">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-veil/5">
         <div className="flex items-center gap-2.5">
           <Icon size={15} className={cfg.text} />
           <span className={`text-xs font-mono font-bold uppercase tracking-widest ${cfg.text}`}>{cfg.label}</span>
           {agents && (
             <div className="flex gap-1 ml-2">
               {agents.map(a => (
-                <span key={a} className="text-xs font-mono text-clay/20 bg-white/3 px-1.5 py-0.5 rounded-md">{a.split(" ")[0]}</span>
+                <span key={a} className="text-xs font-mono text-clay/20 bg-veil/3 px-1.5 py-0.5 rounded-md">{a.split(" ")[0]}</span>
               ))}
             </div>
           )}
         </div>
         <div className="flex items-center gap-2">
-          <button className="p-1.5 rounded-lg hover:bg-white/5 transition-colors text-clay/30 hover:text-clay/60">
+          <button className="p-1.5 rounded-lg hover:bg-veil/5 transition-colors text-clay/30 hover:text-clay/60">
             <Volume2 size={14} />
           </button>
-          <button onClick={() => setExpanded(!expanded)} className="p-1.5 rounded-lg hover:bg-white/5 transition-colors text-clay/30 hover:text-clay/60">
+          <button onClick={() => setExpanded(!expanded)} className="p-1.5 rounded-lg hover:bg-veil/5 transition-colors text-clay/30 hover:text-clay/60">
             {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
           </button>
         </div>
@@ -121,7 +121,7 @@ function ResponseCard({ response, agents }: { response: TriageResponse; agents?:
           )}
 
           {/* Disclaimer */}
-          <div className="border-t border-white/5 pt-3">
+          <div className="border-t border-veil/5 pt-3">
             <p className="text-xs font-body text-clay/25 italic leading-relaxed">{response.disclaimer}</p>
           </div>
 
@@ -144,12 +144,12 @@ function AgentStatus({ active }: { active: boolean }) {
   if (!active && step === 0) return null;
 
   return (
-    <div className="flex items-center gap-2 px-4 py-2.5 border-b border-white/5 bg-forest-950/50 overflow-x-auto">
+    <div className="flex items-center gap-2 px-4 py-2.5 border-b border-veil/5 bg-forest-950/50 overflow-x-auto">
       <Loader2 size={12} className="text-forest-400 animate-spin flex-shrink-0" />
       {AGENTS.map((a, i) => (
         <span key={a} className={`text-xs font-mono px-2 py-0.5 rounded-full whitespace-nowrap flex-shrink-0 transition-all ${
           i < step ? "bg-forest-900/60 text-forest-400 border border-forest-600/30"
-          : i === step ? "bg-forest-800/40 text-clay/50 border border-white/10 animate-pulse"
+          : i === step ? "bg-forest-800/40 text-clay/50 border border-veil/10 animate-pulse"
           : "text-clay/20"
         }`}>
           {i < step ? `${a} ✓` : a}
@@ -280,7 +280,7 @@ export default function ChatPage() {
     <AppLayout>
       <div className="flex flex-col h-full">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-white/5 flex-shrink-0">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-veil/5 flex-shrink-0">
           <div>
             <h1 className="font-display font-semibold text-clay text-lg">AI Health Chat</h1>
             <p className="text-xs font-body text-clay/30 flex items-center gap-1.5 mt-0.5">
@@ -289,7 +289,7 @@ export default function ChatPage() {
             </p>
           </div>
           <button onClick={startNewChat}
-            className="flex items-center gap-2 glass border border-white/8 hover:border-white/15 text-clay/60 hover:text-clay px-4 py-2 rounded-xl text-xs font-body transition-all">
+            className="flex items-center gap-2 glass border border-veil/8 hover:border-veil/15 text-clay/60 hover:text-clay px-4 py-2 rounded-xl text-xs font-body transition-all">
             <Plus size={13} />
             New chat
           </button>
@@ -320,7 +320,7 @@ export default function ChatPage() {
                   msg.response
                     ? <ResponseCard response={msg.response} agents={msg.agentsUsed} />
                     : (
-                      <div className="glass border border-white/8 rounded-2xl rounded-tl-sm px-4 py-3 text-sm font-body text-clay/70 leading-relaxed">
+                      <div className="glass border border-veil/8 rounded-2xl rounded-tl-sm px-4 py-3 text-sm font-body text-clay/70 leading-relaxed">
                         {msg.content}
                       </div>
                     )
@@ -337,7 +337,7 @@ export default function ChatPage() {
           {loading && (
             <div className="flex gap-3">
               <div className="w-8 h-8 rounded-full bg-gradient-to-br from-forest-500 to-forest-700 flex items-center justify-center text-xs font-display font-bold text-white flex-shrink-0">C4</div>
-              <div className="glass border border-white/8 rounded-2xl rounded-tl-sm px-5 py-4">
+              <div className="glass border border-veil/8 rounded-2xl rounded-tl-sm px-5 py-4">
                 <div className="flex gap-1.5">
                   {[0,1,2].map(i => (
                     <div key={i} className="w-2 h-2 rounded-full bg-forest-400 typing-dot" />
@@ -354,7 +354,7 @@ export default function ChatPage() {
           <div className="px-4 pb-2 flex gap-2 overflow-x-auto scrollbar-hide">
             {SUGGESTIONS.map(s => (
               <button key={s} onClick={() => send(s)}
-                className="flex-shrink-0 text-xs font-body text-clay/50 hover:text-clay/80 glass border border-white/8 hover:border-white/15 px-3 py-2 rounded-xl transition-all">
+                className="flex-shrink-0 text-xs font-body text-clay/50 hover:text-clay/80 glass border border-veil/8 hover:border-veil/15 px-3 py-2 rounded-xl transition-all">
                 {s}
               </button>
             ))}
@@ -362,16 +362,16 @@ export default function ChatPage() {
         )}
 
         {/* Input */}
-        <div className="px-4 pb-4 lg:pb-4 pb-20 border-t border-white/5 pt-3 flex-shrink-0">
+        <div className="px-4 pb-4 lg:pb-4 pb-20 border-t border-veil/5 pt-3 flex-shrink-0">
           <div className="flex gap-2 items-end">
             <button onClick={() => setListening(!listening)}
               className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 transition-all ${
-                listening ? "bg-red-500/20 border border-red-500/40 text-red-400 animate-pulse" : "glass border border-white/8 text-clay/40 hover:text-clay/70"
+                listening ? "bg-red-500/20 border border-red-500/40 text-red-400 animate-pulse" : "glass border border-veil/8 text-clay/40 hover:text-clay/70"
               }`}>
               {listening ? <MicOff size={16} /> : <Mic size={16} />}
             </button>
 
-            <div className="flex-1 glass border border-white/8 rounded-2xl overflow-hidden focus-within:border-forest-500/40 transition-all">
+            <div className="flex-1 glass border border-veil/8 rounded-2xl overflow-hidden focus-within:border-forest-500/40 transition-all">
               <textarea
                 ref={textareaRef}
                 value={input}
@@ -390,7 +390,7 @@ export default function ChatPage() {
 
             <button onClick={() => send(input)} disabled={!input.trim() || loading}
               className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 transition-all ${
-                input.trim() && !loading ? "bg-forest-500 hover:bg-forest-400 text-white shadow-lg shadow-forest-900/50" : "glass border border-white/5 text-clay/20 cursor-not-allowed"
+                input.trim() && !loading ? "bg-forest-500 hover:bg-forest-400 text-white shadow-lg shadow-forest-900/50" : "glass border border-veil/5 text-clay/20 cursor-not-allowed"
               }`}>
               <Send size={15} />
             </button>

@@ -88,7 +88,7 @@ export default function TipsPage() {
     <AppLayout>
       <div className="flex flex-col h-full overflow-hidden">
         {/* Header */}
-        <div className="px-6 py-5 border-b border-white/5 flex-shrink-0">
+        <div className="px-6 py-5 border-b border-veil/5 flex-shrink-0">
           <div className="flex items-center justify-between mb-4">
             <div>
               <h1 className="font-display font-semibold text-clay text-xl">Health Tips</h1>
@@ -103,7 +103,7 @@ export default function TipsPage() {
               </p>
             </div>
             <button onClick={clearRead}
-              className="flex items-center gap-2 glass border border-white/8 hover:border-white/15 text-clay/50 hover:text-clay px-4 py-2 rounded-xl text-xs font-body transition-all">
+              className="flex items-center gap-2 glass border border-veil/8 hover:border-veil/15 text-clay/50 hover:text-clay px-4 py-2 rounded-xl text-xs font-body transition-all">
               <RefreshCw size={13} />
               Mark all unread
             </button>
@@ -116,7 +116,7 @@ export default function TipsPage() {
                 className={`flex-shrink-0 text-xs font-body px-3 py-1.5 rounded-full border transition-all ${
                   filter === cat
                     ? "bg-forest-600/30 border-forest-500/40 text-forest-300"
-                    : "glass border-white/8 text-clay/40 hover:text-clay/70"
+                    : "glass border-veil/8 text-clay/40 hover:text-clay/70"
                 }`}>
                 {cat}
               </button>
@@ -140,7 +140,7 @@ export default function TipsPage() {
               return (
                 <div key={tip.id}
                   className={`rounded-2xl border transition-all ${
-                    isRead ? "glass border-white/5 opacity-60" : "bg-white/3 border-white/8 hover:border-white/12"
+                    isRead ? "glass border-veil/5 opacity-60" : "bg-veil/3 border-veil/8 hover:border-veil/12"
                   }`}>
                   <div className="p-5">
                     <div className="flex items-start gap-4">
@@ -183,7 +183,7 @@ export default function TipsPage() {
           </div>
         </div>
 
-        <div className="px-6 py-3 border-t border-white/5 flex-shrink-0">
+        <div className="px-6 py-3 border-t border-veil/5 flex-shrink-0">
           <p className="text-xs font-body text-clay/20 text-center">
             Tips are for general wellness guidance only. Always consult your doctor before making health decisions.
           </p>

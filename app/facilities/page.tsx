@@ -68,7 +68,7 @@ export default function FacilitiesPage() {
       <div className="flex flex-col h-full overflow-hidden">
 
         {/* Header */}
-        <div className="px-6 py-5 border-b border-white/5 flex-shrink-0">
+        <div className="px-6 py-5 border-b border-veil/5 flex-shrink-0">
           <div className="flex items-center gap-3 mb-1">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-forest-500/20 to-forest-700/20 border border-forest-500/20 flex items-center justify-center">
               <MapPin size={18} className="text-forest-400" />
@@ -131,7 +131,7 @@ export default function FacilitiesPage() {
                 </p>
               </div>
               <button onClick={findNearby}
-                className="flex items-center gap-2 glass border border-white/8 hover:border-white/15 text-clay/60 hover:text-clay px-5 py-2.5 rounded-xl text-sm font-body transition-all">
+                className="flex items-center gap-2 glass border border-veil/8 hover:border-veil/15 text-clay/60 hover:text-clay px-5 py-2.5 rounded-xl text-sm font-body transition-all">
                 <Navigation size={14} />
                 Try again
               </button>
@@ -149,7 +149,7 @@ export default function FacilitiesPage() {
                     className={`flex-shrink-0 text-xs font-body px-3 py-1.5 rounded-full border transition-all ${
                       filter === key
                         ? "bg-forest-600/30 border-forest-500/40 text-forest-300"
-                        : "glass border-white/8 text-clay/40 hover:text-clay/70"
+                        : "glass border-veil/8 text-clay/40 hover:text-clay/70"
                     }`}>
                     {label}
                     {key !== "all" && (
@@ -172,7 +172,7 @@ export default function FacilitiesPage() {
                 )}
 
                 {visible.map((f, i) => (
-                  <div key={f.id} className="glass border border-white/8 rounded-2xl p-4 space-y-2">
+                  <div key={f.id} className="glass border border-veil/8 rounded-2xl p-4 space-y-2">
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-0.5">
@@ -185,7 +185,7 @@ export default function FacilitiesPage() {
                       <span className={`text-sm font-mono font-bold px-2.5 py-1 rounded-xl flex-shrink-0 ${
                         f.distanceKm < 5
                           ? "text-forest-400 bg-forest-500/15 border border-forest-500/20"
-                          : "text-clay/50 bg-white/5 border border-white/8"
+                          : "text-clay/50 bg-veil/5 border border-veil/8"
                       }`}>
                         {formatDistance(f.distanceKm)}
                       </span>
@@ -229,7 +229,7 @@ export default function FacilitiesPage() {
 
         {/* Footer disclaimer */}
         {status !== "idle" && (
-          <div className="px-6 py-3 border-t border-white/5 flex-shrink-0">
+          <div className="px-6 py-3 border-t border-veil/5 flex-shrink-0">
             <p className="text-xs font-body text-clay/20 text-center">
               Distances are approximate. Call ahead to confirm opening hours before visiting.
             </p>

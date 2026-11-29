@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { GoogleGenAI } from "@google/genai";
 import OpenAI from "openai";
-import type { TriageResponse, UserProfile } from "@/types";
+import type { TriageResponse, ClinicalContext } from "@/types";
 
 const SYSTEM_PROMPT = `You are Care4Me, an AI medical triage assistant built specifically for Nigeria. Your job is to assess symptoms described by users and classify their urgency, providing clear and actionable health guidance.
 
@@ -38,11 +38,10 @@ Respond ONLY with a valid JSON object — no markdown, no explanation, just the 
 
 type HistoryMsg = { role: string; content: string };
 
-function buildSystemPrompt(userProfile?: UserProfile | null): string {
+function buildSystemPrompt(userProfile?: ClinicalContext | null): string {
   if (!userProfile) return SYSTEM_PROMPT;
 
   const lines: string[] = ["", "USER HEALTH CONTEXT — use this to personalize your assessment:"];
-  if (userProfile.fullName)        lines.push(`- Name: ${userProfile.fullName}`);
   if (userProfile.age)             lines.push(`- Age: ${userProfile.age}`);
   if (userProfile.gender)          lines.push(`- Gender: ${userProfile.gender}`);
   if (userProfile.bloodGroup)      lines.push(`- Blood group: ${userProfile.bloodGroup}`);
@@ -74,7 +73,7 @@ function filterHistory(history: HistoryMsg[]) {
   );
 }
 
-async function callAnthropic(message: string, history: HistoryMsg[], userProfile?: UserProfile | null): Promise<TriageResponse> {
+async function callAnthropic(message: string, history: HistoryMsg[], userProfile?: ClinicalContext | null): Promise<TriageResponse> {
   const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY! });
 
   const messages: Anthropic.MessageParam[] = [
@@ -96,7 +95,7 @@ async function callAnthropic(message: string, history: HistoryMsg[], userProfile
   return JSON.parse(text) as TriageResponse;
 }
 
-async function callGemini(message: string, history: HistoryMsg[], userProfile?: UserProfile | null): Promise<TriageResponse> {
+async function callGemini(message: string, history: HistoryMsg[], userProfile?: ClinicalContext | null): Promise<TriageResponse> {
   const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
 
   const chatHistory = filterHistory(history).map(m => ({
@@ -119,7 +118,7 @@ async function callGemini(message: string, history: HistoryMsg[], userProfile?: 
   return JSON.parse(result.text ?? "{}") as TriageResponse;
 }
 
-async function callOpenAI(message: string, history: HistoryMsg[], userProfile?: UserProfile | null): Promise<TriageResponse> {
+async function callOpenAI(message: string, history: HistoryMsg[], userProfile?: ClinicalContext | null): Promise<TriageResponse> {
   const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY! });
 
   const messages: OpenAI.Chat.ChatCompletionMessageParam[] = [
@@ -147,7 +146,7 @@ type ProviderName = "anthropic" | "gemini" | "openai";
 
 const PROVIDERS: Record<ProviderName, {
   envKey: string;
-  call: (message: string, history: HistoryMsg[], userProfile?: UserProfile | null) => Promise<TriageResponse>;
+  call: (message: string, history: HistoryMsg[], userProfile?: ClinicalContext | null) => Promise<TriageResponse>;
 }> = {
   anthropic: { envKey: "ANTHROPIC_API_KEY", call: callAnthropic },
   gemini:    { envKey: "GEMINI_API_KEY",    call: callGemini },
@@ -167,7 +166,7 @@ export async function POST(req: NextRequest) {
     const { message, history, userProfile } = await req.json() as {
       message: string;
       history: HistoryMsg[];
-      userProfile?: UserProfile | null;
+      userProfile?: ClinicalContext | null;
     };
 
     if (!message?.trim()) {

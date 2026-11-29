@@ -1,9 +1,12 @@
 "use client";
 import Link from "next/link";
+import ThemeToggle from "@/components/ThemeToggle";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Heart, Eye, EyeOff, ArrowRight, Shield, Lock } from "lucide-react";
 import { signIn, signUp, signInWithGoogle } from "@/lib/firebase/auth";
+import { recordConsent } from "@/lib/firebase/db";
+import ConsentCheckbox from "@/components/ConsentCheckbox";
 
 export default function AuthPage() {
   const [mode, setMode] = useState<"login" | "register">("login");
@@ -28,7 +31,12 @@ export default function AuthPage() {
       if (mode === "login") {
         await signIn(form.email, form.password);
       } else {
-        await signUp(form.email, form.password);
+        const cred = await signUp(form.email, form.password);
+        await recordConsent(cred.user.uid, {
+          fullName: form.fullName.trim(),
+          email: form.email,
+          ...(form.phone.trim() ? { phone: form.phone.trim() } : {}),
+        });
       }
       router.push("/chat");
     } catch (err: unknown) {
@@ -53,6 +61,7 @@ export default function AuthPage() {
 
   return (
     <div className="min-h-screen bg-forest-950 flex items-center justify-center px-4 py-12">
+      <ThemeToggle className="absolute top-4 right-4" />
       <div className="absolute top-1/3 left-1/2 -translate-x-1/2 w-96 h-96 bg-forest-600/15 rounded-full blur-3xl pointer-events-none" />
 
       <div className="relative w-full max-w-md">
@@ -70,7 +79,7 @@ export default function AuthPage() {
         </div>
 
         {/* Toggle */}
-        <div className="flex glass border border-white/8 rounded-2xl p-1 mb-6">
+        <div className="flex glass border border-veil/8 rounded-2xl p-1 mb-6">
           {(["login", "register"] as const).map(m => (
             <button key={m} onClick={() => { setMode(m); setError(""); }}
               className={`flex-1 py-2.5 rounded-xl text-sm font-body font-medium transition-all ${
@@ -86,7 +95,7 @@ export default function AuthPage() {
           type="button"
           onClick={handleGoogle}
           disabled={googleLoading || loading}
-          className="w-full glass border border-white/8 hover:border-white/16 rounded-2xl py-3.5 flex items-center justify-center gap-3 text-sm font-body font-medium text-clay/70 hover:text-clay transition-all mb-4 disabled:opacity-40 disabled:cursor-not-allowed"
+          className="w-full glass border border-veil/8 hover:border-veil/16 rounded-2xl py-3.5 flex items-center justify-center gap-3 text-sm font-body font-medium text-clay/70 hover:text-clay transition-all mb-4 disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {googleLoading ? (
             <div className="w-4 h-4 border-2 border-clay/30 border-t-clay/70 rounded-full animate-spin" />
@@ -98,9 +107,9 @@ export default function AuthPage() {
 
         {/* Divider */}
         <div className="flex items-center gap-3 mb-4">
-          <div className="flex-1 h-px bg-white/8" />
+          <div className="flex-1 h-px bg-veil/8" />
           <span className="text-xs font-body text-clay/25">or</span>
-          <div className="flex-1 h-px bg-white/8" />
+          <div className="flex-1 h-px bg-veil/8" />
         </div>
 
         {/* Error */}
@@ -111,13 +120,13 @@ export default function AuthPage() {
         )}
 
         {/* Form */}
-        <form onSubmit={submit} className="glass border border-white/8 rounded-3xl p-7 space-y-4">
+        <form onSubmit={submit} className="glass border border-veil/8 rounded-3xl p-7 space-y-4">
           {mode === "register" && (
             <div>
               <label className="block text-xs font-mono text-clay/40 uppercase tracking-widest mb-2">Full Name</label>
               <input value={form.fullName} onChange={f("fullName")} required
                 placeholder="e.g. Amaka Okonkwo"
-                className="w-full bg-white/4 border border-white/8 focus:border-forest-500/50 rounded-2xl px-4 py-3 text-sm font-body text-clay placeholder-clay/25 outline-none transition-all" />
+                className="w-full bg-veil/4 border border-veil/8 focus:border-forest-500/50 rounded-2xl px-4 py-3 text-sm font-body text-clay placeholder-clay/25 outline-none transition-all" />
             </div>
           )}
 
@@ -125,7 +134,7 @@ export default function AuthPage() {
             <label className="block text-xs font-mono text-clay/40 uppercase tracking-widest mb-2">Email Address</label>
             <input type="email" value={form.email} onChange={f("email")} required
               placeholder="you@email.com"
-              className="w-full bg-white/4 border border-white/8 focus:border-forest-500/50 rounded-2xl px-4 py-3 text-sm font-body text-clay placeholder-clay/25 outline-none transition-all" />
+              className="w-full bg-veil/4 border border-veil/8 focus:border-forest-500/50 rounded-2xl px-4 py-3 text-sm font-body text-clay placeholder-clay/25 outline-none transition-all" />
           </div>
 
           <div>
@@ -133,7 +142,7 @@ export default function AuthPage() {
             <div className="relative">
               <input type={showPass ? "text" : "password"} value={form.password} onChange={f("password")} required
                 placeholder="Min. 8 characters"
-                className="w-full bg-white/4 border border-white/8 focus:border-forest-500/50 rounded-2xl px-4 py-3 pr-12 text-sm font-body text-clay placeholder-clay/25 outline-none transition-all" />
+                className="w-full bg-veil/4 border border-veil/8 focus:border-forest-500/50 rounded-2xl px-4 py-3 pr-12 text-sm font-body text-clay placeholder-clay/25 outline-none transition-all" />
               <button type="button" onClick={() => setShowPass(!showPass)}
                 className="absolute right-4 top-1/2 -translate-y-1/2 text-clay/30 hover:text-clay/60 transition-colors">
                 {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -147,18 +156,10 @@ export default function AuthPage() {
                 <label className="block text-xs font-mono text-clay/40 uppercase tracking-widest mb-2">Phone (Optional)</label>
                 <input value={form.phone} onChange={f("phone")}
                   placeholder="+2348012345678"
-                  className="w-full bg-white/4 border border-white/8 focus:border-forest-500/50 rounded-2xl px-4 py-3 text-sm font-body text-clay placeholder-clay/25 outline-none transition-all" />
+                  className="w-full bg-veil/4 border border-veil/8 focus:border-forest-500/50 rounded-2xl px-4 py-3 text-sm font-body text-clay placeholder-clay/25 outline-none transition-all" />
               </div>
 
-              <div className="bg-forest-950/50 border border-forest-700/20 rounded-2xl p-4">
-                <label className="flex items-start gap-3 cursor-pointer">
-                  <input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)}
-                    className="mt-0.5 w-4 h-4 accent-forest-500 flex-shrink-0 cursor-pointer" />
-                  <span className="text-xs font-body text-clay/50 leading-relaxed">
-                    I agree to Care4Me's <span className="text-forest-400 underline cursor-pointer">Privacy Policy</span> and consent to the processing of my health data in accordance with Nigeria's <span className="text-forest-400">Data Protection Regulation (NDPR)</span>.
-                  </span>
-                </label>
-              </div>
+              <ConsentCheckbox checked={consent} onChange={setConsent} />
             </>
           )}
 
@@ -166,11 +167,11 @@ export default function AuthPage() {
             disabled={loading || googleLoading || (mode === "register" && !consent)}
             className={`w-full py-4 rounded-2xl font-body font-semibold text-sm flex items-center justify-center gap-2 transition-all mt-2 ${
               loading || googleLoading || (mode === "register" && !consent)
-                ? "glass border border-white/5 text-clay/20 cursor-not-allowed"
+                ? "glass border border-veil/5 text-clay/20 cursor-not-allowed"
                 : "bg-gradient-to-r from-forest-500 to-forest-600 hover:from-forest-400 hover:to-forest-500 text-white shadow-xl shadow-forest-900/50"
             }`}>
             {loading ? (
-              <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />Please wait...</>
+              <><div className="w-4 h-4 border-2 border-veil/30 border-t-white rounded-full animate-spin" />Please wait...</>
             ) : (
               <>{mode === "login" ? "Sign in" : "Create account"} <ArrowRight size={16} /></>
             )}
@@ -180,8 +181,8 @@ export default function AuthPage() {
         {/* Trust signals */}
         <div className="flex items-center justify-center gap-6 mt-6">
           {[
-            { icon: Lock, text: "AES-256 encrypted" },
-            { icon: Shield, text: "NDPR compliant" },
+            { icon: Lock, text: "Encrypted at rest & in transit" },
+            { icon: Shield, text: "NDPA 2023 aligned" },
           ].map(({ icon: Icon, text }) => (
             <div key={text} className="flex items-center gap-1.5 text-clay/25">
               <Icon size={11} />
@@ -193,6 +194,10 @@ export default function AuthPage() {
         <p className="text-center text-xs font-body text-clay/20 mt-8 leading-relaxed px-4">
           Care4Me is not a doctor. Always consult a qualified healthcare professional for medical decisions.
         </p>
+        <div className="flex justify-center gap-5 mt-3 text-xs font-body text-clay/30">
+          <Link href="/privacy" className="hover:text-clay/60 transition-colors">Privacy Policy</Link>
+          <Link href="/terms" className="hover:text-clay/60 transition-colors">Terms of Use</Link>
+        </div>
       </div>
     </div>
   );

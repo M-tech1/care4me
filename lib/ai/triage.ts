@@ -1,4 +1,4 @@
-import type { TriageResponse, UserProfile } from "@/types";
+import type { TriageResponse, UserProfile, ClinicalContext } from "@/types";
 
 const DISCLAIMER = "Care4Me is not a doctor and cannot diagnose medical conditions. This is for educational guidance only. Always consult a qualified Nigerian healthcare professional.";
 
@@ -145,6 +145,12 @@ function pickMockResponse(message: string): TriageResponse {
   return MOCK_RESPONSES.default;
 }
 
+function toClinicalContext(profile?: UserProfile): ClinicalContext | undefined {
+  if (!profile) return undefined;
+  const { age, gender, bloodGroup, geopoliticalZone, isPregnant, pregnancyWeeks, conditions, allergies, medications } = profile;
+  return { age, gender, bloodGroup, geopoliticalZone, isPregnant, pregnancyWeeks, conditions, allergies, medications };
+}
+
 export async function triageSymptoms(
   userMessage: string,
   conversationHistory: { role: "user" | "assistant"; content: string }[],
@@ -153,7 +159,7 @@ export async function triageSymptoms(
   const res = await fetch("/api/triage", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ message: userMessage, history: conversationHistory, userProfile }),
+    body: JSON.stringify({ message: userMessage, history: conversationHistory, userProfile: toClinicalContext(userProfile) }),
   });
 
   if (!res.ok) {
