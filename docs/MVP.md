@@ -174,18 +174,50 @@ interface UserDocument {
   email: string;
   fullName: string;
   phone?: string;
-  age?: number;
+  dateOfBirth?: string;        // ISO YYYY-MM-DD; age is derived from it when present
+  age?: string;                // legacy / fallback when no DOB
   gender?: "male" | "female" | "other";
   bloodGroup?: string;
-  geoZone?: string;
+  genotype?: "AA" | "AS" | "AC" | "SS" | "SC";
+  state?: string;              // 36 states + FCT
+  geopoliticalZone?: string;   // derived from state on save
+  heightCm?: string;
+  weightKg?: string;
+  isPregnant?: boolean;
+  pregnancyWeeks?: string;
   conditions: string[];
   medications: string[];
   allergies: string[];
+  pastSurgeries: string[];
+  familyHistory?: string[];
+  smoking?: "never" | "former" | "current";
+  alcohol?: "none" | "occasional" | "regular";
+  emergencyContact?: { name: string; relationship: string; phone: string };
+  insuranceProvider?: string;  // NHIA / HMO
+  insuranceNumber?: string;
+  preferredHospital?: string;
   tipsRead: string[];          // tip IDs marked as read
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }
 ```
+
+### `users/{uid}/followUps/{conversationId}`
+
+```typescript
+interface FollowUpDocument {
+  conversationId: string;
+  urgency: "SELF_CARE" | "CLINIC_VISIT";   // EMERGENCY results cancel instead
+  summary: string;              // triage summary shown on re-triage
+  firstSymptom: string;         // user's first message, quoted in the check-in
+  createdAt: Timestamp;
+  dueAt: Timestamp;             // createdAt + 24h
+  status: "pending" | "better" | "same" | "worse" | "dismissed";
+  respondedAt?: Timestamp;
+}
+```
+
+Shown by `AppLayout` on the next visit after `dueAt`. Included in data export and account deletion.
 
 ### `conversations/{cid}`
 

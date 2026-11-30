@@ -5,13 +5,57 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Theme tokens as RGB channels so Tailwind's /<alpha> modifiers keep working (see tailwind.config.js). */
 :root {
-  --forest-600: #1e7a52;
-  --forest-700: #196142;
-  --clay: #f5efe6;
-  --sand: #e8ddd0;
-  --ember: #c4572a;
-  --gold: #d4a843;
+  color-scheme: dark;
+  --clay: 245 239 230;
+  --veil: 255 255 255;
+  --surface-950: 10 36 25;
+  --surface-900: 19 64 45;
+  --surface-800: 22 77 54;
+  --surface-red: 69 10 10;
+  --surface-amber: 69 26 3;
+  --ink-gold: 212 168 67;
+  --ink-forest-300: 132 207 169;
+  --ink-forest-400: 78 178 131;
+  --ink-red-300: 252 165 165;
+  --ink-red-400: 248 113 113;
+  --ink-amber-300: 252 211 77;
+  --ink-amber-400: 251 191 36;
+  --ink-blue-300: 147 197 253;
+  --ink-blue-400: 96 165 250;
+  --glass-bg: rgba(255,255,255,0.04);
+  --glass-border: rgba(255,255,255,0.08);
+  --gradient-from: #84cfa9;
+  --gradient-to: #d4a843;
+  --scrollbar: #196142;
+  --noise-opacity: 0.35;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --clay: 14 38 28;
+  --veil: 14 38 28;
+  --surface-950: 247 243 236;
+  --surface-900: 223 239 229;
+  --surface-800: 205 230 214;
+  --surface-red: 254 226 226;
+  --surface-amber: 254 243 199;
+  --ink-gold: 146 100 14;
+  --ink-forest-300: 25 97 66;
+  --ink-forest-400: 30 122 82;
+  --ink-red-300: 153 27 27;
+  --ink-red-400: 185 28 28;
+  --ink-amber-300: 146 64 14;
+  --ink-amber-400: 180 83 9;
+  --ink-blue-300: 30 64 175;
+  --ink-blue-400: 29 78 216;
+  --glass-bg: rgba(255,255,255,0.6);
+  --glass-border: rgba(14,38,28,0.08);
+  --gradient-from: #1e7a52;
+  --gradient-to: #a8781a;
+  --scrollbar: #b6e4cb;
+  --noise-opacity: 0.2;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -20,15 +64,16 @@ html { scroll-behavior: smooth; }
 
 body {
   font-family: 'Cabinet Grotesk', sans-serif;
-  background: #0a2419;
-  color: #f5efe6;
+  background: rgb(var(--surface-950));
+  color: rgb(var(--clay));
   -webkit-font-smoothing: antialiased;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 /* Custom scrollbar */
 ::-webkit-scrollbar { width: 4px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #196142; border-radius: 2px; }
+::-webkit-scrollbar-thumb { background: var(--scrollbar); border-radius: 2px; }
 
 /* Noise texture overlay */
 .noise::after {
@@ -38,14 +83,14 @@ body {
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
   pointer-events: none;
   z-index: 9999;
-  opacity: 0.35;
+  opacity: var(--noise-opacity);
 }
 
 /* Glass morphism */
 .glass {
-  background: rgba(255,255,255,0.04);
+  background: var(--glass-bg);
   backdrop-filter: blur(20px);
-  border: 1px solid rgba(255,255,255,0.08);
+  border: 1px solid var(--glass-border);
 }
 
 .glass-light {
@@ -56,7 +101,7 @@ body {
 
 /* Gradient text */
 .text-gradient {
-  background: linear-gradient(135deg, #84cfa9, #d4a843);
+  background: linear-gradient(135deg, var(--gradient-from), var(--gradient-to));
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -97,3 +142,12 @@ body {
   0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
   30% { transform: translateY(-6px); opacity: 1; }
 }
+
+/* Long-form copy on /privacy and /terms */
+.legal-prose { @apply text-sm font-body text-clay/65 leading-relaxed space-y-3; }
+.legal-prose strong { @apply text-clay/90 font-semibold; }
+.legal-prose a { @apply text-forest-400 underline underline-offset-2 hover:text-forest-300; }
+.legal-prose ul { @apply list-disc pl-5 space-y-1.5; }
+.legal-prose table { @apply w-full text-xs border-collapse; }
+.legal-prose th { @apply text-left font-mono uppercase tracking-wider text-clay/40 font-normal py-2 pr-3 border-b border-veil/10; }
+.legal-prose td { @apply align-top py-2.5 pr-3 border-b border-veil/5; }

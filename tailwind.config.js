@@ -1,3 +1,6 @@
+// Theme-aware tokens resolve to CSS variables defined in styles/globals.css (dark default, [data-theme="light"] override).
+const themed = (name) => `rgb(var(--${name}) / <alpha-value>)`;
+
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   content: [
@@ -25,10 +28,26 @@ module.exports = {
           900: "#13402d",
           950: "#0a2419",
         },
-        clay: "#f5efe6",
+        clay: themed("clay"),
         sand: "#e8ddd0",
         ember: "#c4572a",
         gold: "#d4a843",
+      },
+      backgroundColor: {
+        veil: themed("veil"),
+        forest: { 800: themed("surface-800"), 900: themed("surface-900"), 950: themed("surface-950") },
+        red: { 950: themed("surface-red") },
+        amber: { 950: themed("surface-amber") },
+      },
+      borderColor: {
+        veil: themed("veil"),
+      },
+      textColor: {
+        gold: themed("ink-gold"),
+        forest: { 300: themed("ink-forest-300"), 400: themed("ink-forest-400") },
+        red: { 300: themed("ink-red-300"), 400: themed("ink-red-400") },
+        amber: { 300: themed("ink-amber-300"), 400: themed("ink-amber-400") },
+        blue: { 300: themed("ink-blue-300"), 400: themed("ink-blue-400") },
       },
       animation: {
         "fade-up": "fadeUp 0.6s ease forwards",

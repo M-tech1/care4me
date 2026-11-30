@@ -35,7 +35,7 @@ export default function NearbyFacilities({ urgencyLevel }: Props) {
 
   if (status === "idle") {
     return (
-      <div className="border-t border-white/5 pt-4">
+      <div className="border-t border-veil/5 pt-4">
         <button
           onClick={() => find(urgencyLevel)}
           className={`w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-body border transition-all ${
@@ -53,7 +53,7 @@ export default function NearbyFacilities({ urgencyLevel }: Props) {
 
   if (status === "loading") {
     return (
-      <div className="border-t border-white/5 pt-4 flex items-center gap-2 text-sm font-body text-clay/40 justify-center py-2">
+      <div className="border-t border-veil/5 pt-4 flex items-center gap-2 text-sm font-body text-clay/40 justify-center py-2">
         <Loader2 size={14} className="animate-spin" />
         Finding {label}…
       </div>
@@ -62,8 +62,8 @@ export default function NearbyFacilities({ urgencyLevel }: Props) {
 
   if (status === "denied") {
     return (
-      <div className="border-t border-white/5 pt-4">
-        <div className="flex items-start gap-2 text-xs font-body text-clay/40 bg-white/3 rounded-xl p-3">
+      <div className="border-t border-veil/5 pt-4">
+        <div className="flex items-start gap-2 text-xs font-body text-clay/40 bg-veil/3 rounded-xl p-3">
           <AlertCircle size={13} className="mt-0.5 flex-shrink-0 text-amber-400" />
           Location access was denied. Enable it in your browser settings to find nearby facilities.
         </div>
@@ -73,8 +73,8 @@ export default function NearbyFacilities({ urgencyLevel }: Props) {
 
   if (status === "unavailable" || status === "timeout") {
     return (
-      <div className="border-t border-white/5 pt-4">
-        <div className="flex items-start gap-2 text-xs font-body text-clay/40 bg-white/3 rounded-xl p-3">
+      <div className="border-t border-veil/5 pt-4">
+        <div className="flex items-start gap-2 text-xs font-body text-clay/40 bg-veil/3 rounded-xl p-3">
           <AlertCircle size={13} className="mt-0.5 flex-shrink-0 text-amber-400" />
           Could not determine your location. Check your connection and try again.
         </div>
@@ -83,14 +83,14 @@ export default function NearbyFacilities({ urgencyLevel }: Props) {
   }
 
   return (
-    <div className="border-t border-white/5 pt-4 space-y-2">
+    <div className="border-t border-veil/5 pt-4 space-y-2">
       <p className="text-xs font-mono text-clay/30 uppercase tracking-widest flex items-center gap-1.5">
         <MapPin size={10} />
         {isEmergency ? "Nearest Emergency Hospitals" : "Nearest Clinics"}
       </p>
 
       {facilities.map((f) => (
-        <div key={f.id} className="glass border border-white/8 rounded-xl p-3 space-y-1.5">
+        <div key={f.id} className="glass border border-veil/8 rounded-xl p-3 space-y-1.5">
           <div className="flex items-start justify-between gap-2">
             <div className="flex-1 min-w-0">
               <p className="text-sm font-body font-medium text-clay leading-snug">{f.name}</p>

@@ -1,15 +1,17 @@
 "use client";
 import AppLayout from "@/components/layout/AppLayout";
 import { useState, useEffect } from "react";
-import { Droplets, Baby, Heart, Shield, Apple, Sparkles, Lightbulb, Check, RefreshCw } from "lucide-react";
+import Link from "next/link";
+import { Droplets, Baby, Heart, Shield, Apple, Sparkles, Lightbulb, Check, RefreshCw, CalendarClock, ExternalLink, Pill } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { getUserProfile, updateTipsRead } from "@/lib/firebase/db";
+import { getSeasonalRisks, NCDC_URL } from "@/lib/health/seasonal";
 
 const TIPS = [
   {
     id: "1", category: "malaria",
-    title: "Malaria Prevention — Rainy Season Alert",
-    content: "It is rainy season in Nigeria and malaria risk is high. Sleep under an insecticide-treated net (ITN) every night. Remove any stagnant water around your home — in tyres, flowerpots, and drainage areas. Visit a clinic immediately if you develop fever, chills, or headache.",
+    title: "Malaria Prevention",
+    content: "Malaria risk in Nigeria peaks during the rainy season. Sleep under an insecticide-treated net (ITN) every night. Remove any stagnant water around your home — in tyres, flowerpots, and drainage areas. Visit a clinic immediately if you develop fever, chills, or headache.",
     seasonal: "Rainy Season (April–October) · High Risk",
     icon: Droplets, color: "from-blue-600 to-blue-800", badge: "bg-blue-500/20 text-blue-300 border-blue-500/20",
   },
@@ -52,16 +54,69 @@ const TIPS = [
 
 const CATEGORIES = ["All", "Malaria", "Hypertension", "Typhoid", "Pregnancy", "Nutrition", "Hygiene"];
 
+function SeasonalPanel({ state }: { state?: string }) {
+  const risks = getSeasonalRisks(new Date(), state);
+  return (
+    <div className="glass border border-veil/8 rounded-2xl p-5 space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <CalendarClock size={15} className="text-forest-400" />
+          <h2 className="text-xs font-mono text-clay/50 uppercase tracking-widest">This season in {state ?? "Nigeria"}</h2>
+        </div>
+        <a href={NCDC_URL} target="_blank" rel="noopener noreferrer"
+          className="flex items-center gap-1 text-xs font-body text-forest-400 hover:underline">
+          NCDC updates <ExternalLink size={11} />
+        </a>
+      </div>
+
+      {!state && (
+        <p className="text-xs font-body text-clay/50">
+          <Link href="/profile" className="text-forest-400 underline">Add your state</Link> to see seasonal risks for where you live.
+        </p>
+      )}
+
+      {risks.length === 0 ? (
+        <p className="text-sm font-body text-clay/50">No major seasonal risks flagged for this month.</p>
+      ) : risks.map(({ risk, level }) => (
+        <div key={risk.id} className="border-t border-veil/5 pt-3 first:border-0 first:pt-0">
+          <div className="flex items-center gap-2 mb-1">
+            <span className="font-body font-semibold text-sm text-clay">{risk.title}</span>
+            <span className={`text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-md border ${
+              level === "high" ? "text-red-400 border-red-500/30 bg-red-500/10" : "text-amber-400 border-amber-500/30 bg-amber-500/10"
+            }`}>{level === "high" ? "High seasonal risk" : "Seasonal risk"}</span>
+          </div>
+          <p className="text-sm font-body text-clay/60 leading-relaxed mb-2">{risk.message}</p>
+          <ul className="space-y-1">
+            {risk.actions.map(a => (
+              <li key={a} className="flex gap-2 text-xs font-body text-clay/55">
+                <span className="text-forest-400">→</span>{a}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+
+      <p className="text-[11px] font-body text-clay/30">
+        Based on typical seasonal patterns, not live outbreak reports. Check NCDC for current situation reports.
+      </p>
+    </div>
+  );
+}
+
 export default function TipsPage() {
   const { user } = useAuth();
   const [tipsRead, setTipsRead] = useState<string[]>([]);
   const [filter, setFilter] = useState("All");
   const [persisting, setPersisting] = useState(false);
+  const [state, setState] = useState<string | undefined>(undefined);
 
   useEffect(() => {
     if (!user) return;
     getUserProfile(user.uid)
-      .then(profile => { if (profile?.tipsRead) setTipsRead(profile.tipsRead); })
+      .then(profile => {
+        if (profile?.tipsRead) setTipsRead(profile.tipsRead);
+        setState(profile?.state || undefined);
+      })
       .catch(console.error);
   }, [user]);
 
@@ -88,12 +143,12 @@ export default function TipsPage() {
     <AppLayout>
       <div className="flex flex-col h-full overflow-hidden">
         {/* Header */}
-        <div className="px-6 py-5 border-b border-white/5 flex-shrink-0">
+        <div className="px-6 py-5 border-b border-veil/5 flex-shrink-0">
           <div className="flex items-center justify-between mb-4">
             <div>
               <h1 className="font-display font-semibold text-clay text-xl">Health Tips</h1>
               <p className="text-xs font-body text-clay/30 mt-0.5">
-                Nigeria health guidance · Rainy Season
+                Nigeria health guidance
                 {unread > 0 && (
                   <span className="ml-2 bg-forest-500/20 text-forest-400 border border-forest-500/20 text-xs font-mono px-1.5 py-0.5 rounded-full">
                     {unread} unread
@@ -103,7 +158,7 @@ export default function TipsPage() {
               </p>
             </div>
             <button onClick={clearRead}
-              className="flex items-center gap-2 glass border border-white/8 hover:border-white/15 text-clay/50 hover:text-clay px-4 py-2 rounded-xl text-xs font-body transition-all">
+              className="flex items-center gap-2 glass border border-veil/8 hover:border-veil/15 text-clay/50 hover:text-clay px-4 py-2 rounded-xl text-xs font-body transition-all">
               <RefreshCw size={13} />
               Mark all unread
             </button>
@@ -116,7 +171,7 @@ export default function TipsPage() {
                 className={`flex-shrink-0 text-xs font-body px-3 py-1.5 rounded-full border transition-all ${
                   filter === cat
                     ? "bg-forest-600/30 border-forest-500/40 text-forest-300"
-                    : "glass border-white/8 text-clay/40 hover:text-clay/70"
+                    : "glass border-veil/8 text-clay/40 hover:text-clay/70"
                 }`}>
                 {cat}
               </button>
@@ -127,6 +182,13 @@ export default function TipsPage() {
         {/* Tips list */}
         <div className="flex-1 overflow-y-auto px-4 py-4">
           <div className="space-y-3 lg:pb-4 pb-24">
+            <SeasonalPanel state={state} />
+            <Link href="/medicines"
+              className="flex items-center gap-3 glass border border-veil/8 hover:border-forest-500/30 rounded-2xl px-5 py-4 transition-all">
+              <Pill size={16} className="text-forest-400" />
+              <span className="flex-1 text-sm font-body text-clay/70">Worried a medicine might be fake? Check it with NAFDAC tools.</span>
+              <span className="text-xs font-body text-forest-400">Medicine check →</span>
+            </Link>
             {filtered.length === 0 && (
               <div className="text-center py-16">
                 <Lightbulb size={36} className="text-clay/20 mx-auto mb-3" />
@@ -140,7 +202,7 @@ export default function TipsPage() {
               return (
                 <div key={tip.id}
                   className={`rounded-2xl border transition-all ${
-                    isRead ? "glass border-white/5 opacity-60" : "bg-white/3 border-white/8 hover:border-white/12"
+                    isRead ? "glass border-veil/5 opacity-60" : "bg-veil/3 border-veil/8 hover:border-veil/12"
                   }`}>
                   <div className="p-5">
                     <div className="flex items-start gap-4">
@@ -183,7 +245,7 @@ export default function TipsPage() {
           </div>
         </div>
 
-        <div className="px-6 py-3 border-t border-white/5 flex-shrink-0">
+        <div className="px-6 py-3 border-t border-veil/5 flex-shrink-0">
           <p className="text-xs font-body text-clay/20 text-center">
             Tips are for general wellness guidance only. Always consult your doctor before making health decisions.
           </p>

@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import ThemeToggle from "@/components/ThemeToggle";
 import { useState, useEffect, useRef } from "react";
 import {
   Heart,
@@ -68,7 +69,7 @@ const STATS = [
   { value: "30+", label: "Emergency red flags", icon: Shield },
   { value: "5", label: "AI agents per query", icon: Zap },
   { value: "<3s", label: "Triage response", icon: Clock },
-  { value: "NDPR", label: "Data compliance", icon: Lock },
+  { value: "NDPA", label: "2023-aligned privacy", icon: Lock },
 ];
 
 const FEATURES = [
@@ -109,8 +110,8 @@ const FEATURES = [
   },
   {
     icon: Lock,
-    title: "NDPR Compliant",
-    desc: "AES-256 encrypted medical data. Full compliance with Nigeria's Data Protection Regulation. Your data, your rights.",
+    title: "Private by Design",
+    desc: "Built around the Nigeria Data Protection Act 2023. Encrypted storage, explicit consent, and one-tap download or deletion. Your data, your rights.",
     tag: "Privacy",
     color: "from-teal-600 to-teal-800",
   },
@@ -230,7 +231,7 @@ function ChatInterface({
       >
         <div className="flex items-center gap-2">
           <Shield size={11} className="text-amber-400" />
-          <span className="text-xs font-mono text-amber-300">NDPR Safe</span>
+          <span className="text-xs font-mono text-amber-300">NDPA 2023</span>
         </div>
         <span className="text-lg font-display font-bold text-clay">
           Encrypted
@@ -251,9 +252,9 @@ function ChatInterface({
       </div> */}
 
       {/* Main chat window */}
-      <div className="glass border border-white/10 rounded-3xl overflow-hidden shadow-2xl shadow-black/40">
+      <div className="glass border border-veil/10 rounded-3xl overflow-hidden shadow-2xl shadow-black/40">
         {/* Title bar */}
-        <div className="flex items-center justify-between px-4 py-3.5 border-b border-white/6 bg-white/3">
+        <div className="flex items-center justify-between px-4 py-3.5 border-b border-veil/6 bg-veil/3">
           <div className="flex items-center gap-3">
             <div className="flex gap-1.5">
               <div className="w-3 h-3 rounded-full bg-red-500/70" />
@@ -276,17 +277,17 @@ function ChatInterface({
         </div>
 
         {/* Agent pipeline strip */}
-        <div className="px-4 py-2.5 border-b border-white/5 bg-black/10">
+        <div className="px-4 py-2.5 border-b border-veil/5 bg-black/10">
           <div className="flex items-center gap-2">
             {AGENTS.map((agent, i) => (
               <div key={agent.name} className="flex items-center gap-1.5">
                 <div
                   className={`flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-mono transition-all duration-300 ${
                     activeAgent === i
-                      ? `${agent.color} bg-opacity-30 text-white border border-white/20 scale-105`
+                      ? `${agent.color} bg-opacity-30 text-white border border-veil/20 scale-105`
                       : agentsDone.includes(i)
                         ? "bg-forest-900/40 text-forest-400 border border-forest-700/20"
-                        : "bg-white/3 text-clay/25 border border-white/5"
+                        : "bg-veil/3 text-clay/25 border border-veil/5"
                   }`}
                 >
                   {agentsDone.includes(i) && activeAgent !== i && (
@@ -301,7 +302,7 @@ function ChatInterface({
                 </div>
                 {i < AGENTS.length - 1 && (
                   <div
-                    className={`w-3 h-px transition-colors duration-300 ${agentsDone.includes(i) ? "bg-forest-600" : "bg-white/10"}`}
+                    className={`w-3 h-px transition-colors duration-300 ${agentsDone.includes(i) ? "bg-forest-600" : "bg-veil/10"}`}
                   />
                 )}
               </div>
@@ -316,7 +317,7 @@ function ChatInterface({
             <div className="w-7 h-7 rounded-full bg-gradient-to-br from-forest-500 to-forest-700 flex items-center justify-center text-xs font-bold text-white flex-shrink-0">
               C4
             </div>
-            <div className="glass border border-white/8 rounded-2xl rounded-tl-sm px-3.5 py-2.5 text-xs font-body text-clay/70 leading-relaxed max-w-[85%]">
+            <div className="glass border border-veil/8 rounded-2xl rounded-tl-sm px-3.5 py-2.5 text-xs font-body text-clay/70 leading-relaxed max-w-[85%]">
               Hello! Describe your symptoms and I'll help guide you to the right
               care. 🇳🇬
             </div>
@@ -341,7 +342,7 @@ function ChatInterface({
                   <div className="w-7 h-7 rounded-full bg-gradient-to-br from-forest-500 to-forest-700 flex items-center justify-center text-xs font-bold text-white flex-shrink-0">
                     C4
                   </div>
-                  <div className="glass border border-white/8 rounded-2xl rounded-tl-sm p-3 max-w-[85%] space-y-2">
+                  <div className="glass border border-veil/8 rounded-2xl rounded-tl-sm p-3 max-w-[85%] space-y-2">
                     <div className="flex items-center gap-2">
                       <span
                         className={`text-xs font-mono px-2 py-0.5 rounded-full font-bold ${
@@ -384,7 +385,7 @@ function ChatInterface({
               <div className="w-7 h-7 rounded-full bg-gradient-to-br from-forest-500 to-forest-700 flex items-center justify-center text-xs font-bold text-white flex-shrink-0">
                 C4
               </div>
-              <div className="glass border border-white/8 rounded-2xl rounded-tl-sm px-4 py-3">
+              <div className="glass border border-veil/8 rounded-2xl rounded-tl-sm px-4 py-3">
                 <div className="flex gap-1.5">
                   <div className="w-1.5 h-1.5 rounded-full bg-forest-400 typing-dot" />
                   <div className="w-1.5 h-1.5 rounded-full bg-forest-400 typing-dot" />
@@ -396,8 +397,8 @@ function ChatInterface({
         </div>
 
         {/* Input bar */}
-        <div className="px-4 pb-4 pt-2 border-t border-white/5">
-          <div className="flex gap-2 items-center glass border border-white/8 rounded-2xl px-3.5 py-2.5">
+        <div className="px-4 pb-4 pt-2 border-t border-veil/5">
+          <div className="flex gap-2 items-center glass border border-veil/8 rounded-2xl px-3.5 py-2.5">
             <Mic size={14} className="text-clay/30 flex-shrink-0" />
             <div className="flex-1 text-xs font-body text-clay/30 overflow-hidden">
               <span>{displayedText}</span>
@@ -639,7 +640,7 @@ export default function LandingPage() {
   return (
     <div className="min-h-screen bg-forest-950 text-clay overflow-x-hidden">
       {/* ── NAV ─────────────────────────────────────────────────────────── */}
-      <nav className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-6 md:px-12 py-4 glass border-b border-white/5">
+      <nav className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-6 md:px-12 py-4 glass border-b border-veil/5">
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-forest-400 to-forest-600 flex items-center justify-center shadow-lg shadow-forest-900/50">
             <Heart size={16} className="text-white" />
@@ -660,6 +661,7 @@ export default function LandingPage() {
           </a>
         </div>
         <div className="flex items-center gap-3">
+          <ThemeToggle />
           <Link
             href="/auth"
             className="text-sm text-clay/70 hover:text-clay transition-colors px-4 py-2 font-body"
@@ -742,7 +744,7 @@ export default function LandingPage() {
                 </Link>
                 <Link
                   href="/chat"
-                  className="group w-full sm:w-auto flex items-center justify-center gap-2 glass border border-white/10 hover:border-white/20 text-clay/80 hover:text-clay px-8 py-4 rounded-full font-body font-semibold text-sm transition-all"
+                  className="group w-full sm:w-auto flex items-center justify-center gap-2 glass border border-veil/10 hover:border-veil/20 text-clay/80 hover:text-clay px-8 py-4 rounded-full font-body font-semibold text-sm transition-all"
                 >
                   <MessageCircle size={16} className="text-forest-400" />
                   Try the chat demo
@@ -752,8 +754,8 @@ export default function LandingPage() {
               {/* Mini trust bar */}
               <div className="flex flex-col sm:flex-row items-center lg:items-start gap-4 sm:gap-6">
                 {[
-                  { icon: Shield, text: "NDPR compliant" },
-                  { icon: Lock, text: "AES-256 encrypted" },
+                  { icon: Shield, text: "NDPA 2023 aligned" },
+                  { icon: Lock, text: "Encrypted storage" },
                   { icon: Zap, text: "< 3s response" },
                 ].map(({ icon: Icon, text }) => (
                   <div
@@ -835,7 +837,7 @@ export default function LandingPage() {
           {STATS.map(({ value, label, icon: Icon }) => (
             <div
               key={value}
-              className="glass rounded-2xl p-5 border border-white/5 text-center group hover:border-forest-500/30 transition-all"
+              className="glass rounded-2xl p-5 border border-veil/5 text-center group hover:border-forest-500/30 transition-all"
             >
               <Icon
                 size={20}
@@ -906,7 +908,7 @@ export default function LandingPage() {
             {FEATURES.map(({ icon: Icon, title, desc, tag, color }) => (
               <div
                 key={title}
-                className="glass rounded-2xl p-6 border border-white/5 hover:border-white/10 transition-all group cursor-default"
+                className="glass rounded-2xl p-6 border border-veil/5 hover:border-veil/10 transition-all group cursor-default"
               >
                 <div
                   className={`w-12 h-12 rounded-xl bg-gradient-to-br ${color} flex items-center justify-center mb-5 shadow-lg group-hover:scale-105 transition-transform`}
@@ -1014,7 +1016,7 @@ export default function LandingPage() {
       </section>
 
       {/* ── FOOTER ──────────────────────────────────────────────────────── */}
-      <footer className="border-t border-white/5 px-6 py-8">
+      <footer className="border-t border-veil/5 px-6 py-8">
         <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="w-6 h-6 rounded-lg bg-forest-600 flex items-center justify-center">
@@ -1025,16 +1027,16 @@ export default function LandingPage() {
             </span>
           </div>
           <p className="text-xs font-body text-clay/30 text-center">
-            NDPR Compliant · AES-256 Encrypted · Built for Nigeria
+            NDPA 2023 Aligned · Encrypted at Rest · Built for Nigeria
           </p>
           <div className="flex gap-6 text-xs font-body text-clay/30">
-            <a href="#" className="hover:text-clay/60 transition-colors">
+            <Link href="/privacy" className="hover:text-clay/60 transition-colors">
               Privacy Policy
-            </a>
-            <a href="#" className="hover:text-clay/60 transition-colors">
+            </Link>
+            <Link href="/terms" className="hover:text-clay/60 transition-colors">
               Terms
-            </a>
-            <a href="#" className="hover:text-clay/60 transition-colors">
+            </Link>
+            <a href="tel:112" className="hover:text-clay/60 transition-colors">
               Emergency: 112
             </a>
           </div>
