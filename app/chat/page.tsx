@@ -13,6 +13,8 @@ import {
   upsertFollowUp, cancelFollowUp, getFollowUp,
 } from "@/lib/firebase/db";
 import { followUpActionFor, buildFollowUpMessage } from "@/lib/followUps";
+import { getSeasonalRisks } from "@/lib/health/seasonal";
+import Link from "next/link";
 import NearbyFacilities from "@/components/NearbyFacilities";
 import { downloadClinicSummary } from "@/lib/pdf/clinicSummary";
 import type { TriageResponse, Message, UserProfile } from "@/types";
@@ -373,6 +375,19 @@ export default function ChatPage() {
             New chat
           </button>
         </div>
+
+        {/* Seasonal risk banner on a fresh chat */}
+        {messages.length <= 1 && (() => {
+          const top = getSeasonalRisks(new Date(), userProfile?.state || undefined)[0];
+          return top ? (
+            <Link href="/tips"
+              className="flex items-center gap-2 px-6 py-2 border-b border-veil/5 text-xs font-body text-clay/50 hover:text-clay/80 transition-colors flex-shrink-0">
+              <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${top.level === "high" ? "bg-red-500" : "bg-amber-500"}`} />
+              Seasonal risk: <span className="font-semibold text-clay/70">{top.risk.title}</span>
+              <span className="text-forest-400 ml-auto">Tap for tips →</span>
+            </Link>
+          ) : null;
+        })()}
 
         {/* Agent status */}
         <AgentStatus active={loading} />
