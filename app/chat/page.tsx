@@ -1,6 +1,7 @@
 "use client";
 import AppLayout from "@/components/layout/AppLayout";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, Suspense } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
 import {
   Send, Mic, MicOff, Volume2, AlertTriangle,
   AlertCircle, CheckCircle, ChevronDown, ChevronUp,
@@ -210,8 +211,10 @@ function makeWelcome(content = WELCOME_MESSAGE): Message {
 }
 
 // ── Main Chat Page ─────────────────────────────────────────────────────────
-export default function ChatPage() {
+function ChatView() {
   const { user } = useAuth();
+  const router = useRouter();
+  const followUpParam = useSearchParams().get("followUp");
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([makeWelcome()]);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
@@ -220,8 +223,8 @@ export default function ChatPage() {
   const [listening, setListening] = useState(false);
   const isFirstUserMessage = useRef(true);
   const firstSymptom = useRef<string | null>(null);
-  const followUpId = useRef<string | null>(null);
-  const followUpSeeded = useRef(false);
+  const handledFollowUp = useRef<string | null>(null);
+  const [pendingSend, setPendingSend] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -237,10 +240,6 @@ export default function ChatPage() {
       .then(setUserProfile)
       .catch(console.error);
   }, [user]);
-
-  useEffect(() => {
-    followUpId.current = new URLSearchParams(window.location.search).get("followUp");
-  }, []);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -332,28 +331,42 @@ export default function ChatPage() {
     setLoading(false);
   };
 
-  // Arriving from a "Same / Worse" check-in: show the earlier assessment and re-triage automatically.
+  // Arriving from a "Same / Worse" check-in (possibly while already on /chat, so this keys on the query param):
+  // start a fresh conversation, show the earlier assessment, then re-triage automatically.
   useEffect(() => {
-    const id = followUpId.current;
-    if (!user || !conversationId || !id || followUpSeeded.current) return;
-    followUpSeeded.current = true;
-    window.history.replaceState(null, "", "/chat");
+    if (!user || !followUpParam || handledFollowUp.current === followUpParam) return;
+    const id = followUpParam;
+    handledFollowUp.current = id;
+    router.replace("/chat");
     getFollowUp(user.uid, id)
-      .then(fu => {
+      .then(async fu => {
         if (!fu || (fu.status !== "same" && fu.status !== "worse")) return;
+        const cid = await createConversation(user.uid, "Follow-up");
+        isFirstUserMessage.current = true;
         firstSymptom.current = fu.firstSymptom;
-        setMessages(prev => [...prev, {
-          id: `followup-${fu.id}`,
-          role: "assistant",
-          content: `Earlier assessment (${fu.createdAt.toLocaleDateString("en-NG")}): ${fu.summary}`,
-          ts: new Date(),
-        }]);
-        send(buildFollowUpMessage(fu, fu.status));
+        setConversationId(cid);
+        setMessages([
+          makeWelcome("Let's check how you're doing since last time."),
+          {
+            id: `followup-${fu.id}`,
+            role: "assistant",
+            content: `Earlier assessment (${fu.createdAt.toLocaleDateString("en-NG")}): ${fu.summary}`,
+            ts: new Date(),
+          },
+        ]);
+        setPendingSend(buildFollowUpMessage(fu, fu.status));
       })
       .catch(console.error);
-    // send is recreated every render; this must run once per arrival, keyed on the conversation being ready.
+  }, [user, followUpParam, router]);
+
+  // Sent from an effect so it runs with the render that already has the follow-up conversation and messages.
+  useEffect(() => {
+    if (!pendingSend || !conversationId || loading) return;
+    const text = pendingSend;
+    setPendingSend(null);
+    send(text);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, conversationId]);
+  }, [pendingSend, conversationId, loading]);
 
   const downloadSummaryFor = (messageId: string) => {
     const idx = messages.findIndex(m => m.id === messageId);
@@ -502,5 +515,13 @@ export default function ChatPage() {
         </div>
       </div>
     </AppLayout>
+  );
+}
+
+export default function ChatPage() {
+  return (
+    <Suspense fallback={null}>
+      <ChatView />
+    </Suspense>
   );
 }
