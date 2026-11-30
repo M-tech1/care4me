@@ -4,12 +4,13 @@ import { useState, useRef, useEffect } from "react";
 import {
   Send, Mic, MicOff, Volume2, AlertTriangle,
   AlertCircle, CheckCircle, ChevronDown, ChevronUp,
-  Loader2, Plus, Clock, Zap
+  Loader2, Plus, Clock, Zap, FileDown
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { triageSymptoms, checkEmergencyFlags } from "@/lib/ai/triage";
 import { createConversation, addMessage, updateConversation, getUserProfile } from "@/lib/firebase/db";
 import NearbyFacilities from "@/components/NearbyFacilities";
+import { downloadClinicSummary } from "@/lib/pdf/clinicSummary";
 import type { TriageResponse, Message, UserProfile } from "@/types";
 
 // ── Urgency config ─────────────────────────────────────────────────────────
@@ -22,8 +23,24 @@ const URGENCY = {
 const AGENTS = ["Triage Agent", "Safety Guard", "Care Routing", "Simplifier"];
 
 // ── Response Card ────────────────────────────────────────────────────────────
-function ResponseCard({ response, agents }: { response: TriageResponse; agents?: string[] }) {
+function ResponseCard({ response, agents, onDownloadSummary }: {
+  response: TriageResponse;
+  agents?: string[];
+  onDownloadSummary: () => Promise<void>;
+}) {
   const [expanded, setExpanded] = useState(true);
+  const [pdfBusy, setPdfBusy] = useState(false);
+
+  const downloadSummary = async () => {
+    setPdfBusy(true);
+    try {
+      await onDownloadSummary();
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setPdfBusy(false);
+    }
+  };
   const cfg = URGENCY[response.urgency_level];
   const Icon = cfg.icon;
 
@@ -119,6 +136,13 @@ function ResponseCard({ response, agents }: { response: TriageResponse; agents?:
               ))}
             </div>
           )}
+
+          {/* Clinic summary */}
+          <button onClick={downloadSummary} disabled={pdfBusy}
+            className="w-full flex items-center justify-center gap-2 glass border border-veil/10 hover:border-forest-500/40 text-clay/70 hover:text-clay rounded-xl py-2.5 text-xs font-body font-semibold transition-all disabled:opacity-50">
+            {pdfBusy ? <Loader2 size={13} className="animate-spin" /> : <FileDown size={13} />}
+            Clinic summary (PDF): show this to the doctor or nurse
+          </button>
 
           {/* Disclaimer */}
           <div className="border-t border-veil/5 pt-3">
@@ -276,6 +300,14 @@ export default function ChatPage() {
     setLoading(false);
   };
 
+  const downloadSummaryFor = (messageId: string) => {
+    const idx = messages.findIndex(m => m.id === messageId);
+    const target = messages[idx];
+    if (!target?.response) return Promise.resolve();
+    const symptoms = messages.slice(0, idx).filter(m => m.role === "user").map(m => m.content);
+    return downloadClinicSummary({ profile: userProfile, response: target.response, symptoms, generatedAt: new Date() });
+  };
+
   return (
     <AppLayout>
       <div className="flex flex-col h-full">
@@ -318,7 +350,8 @@ export default function ChatPage() {
                   </div>
                 ) : (
                   msg.response
-                    ? <ResponseCard response={msg.response} agents={msg.agentsUsed} />
+                    ? <ResponseCard response={msg.response} agents={msg.agentsUsed}
+                        onDownloadSummary={() => downloadSummaryFor(msg.id)} />
                     : (
                       <div className="glass border border-veil/8 rounded-2xl rounded-tl-sm px-4 py-3 text-sm font-body text-clay/70 leading-relaxed">
                         {msg.content}

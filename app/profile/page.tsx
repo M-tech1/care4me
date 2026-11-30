@@ -3,12 +3,13 @@ import AppLayout from "@/components/layout/AppLayout";
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import type { User as FirebaseUser } from "firebase/auth";
-import { Save, Plus, X, Shield, User, Activity, ChevronDown, Loader2, Download, Trash2, Database, Phone, CreditCard } from "lucide-react";
+import { Save, Plus, X, Shield, User, Activity, ChevronDown, Loader2, Download, Trash2, Database, Phone, CreditCard, FileDown } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { getUserProfile, saveUserProfile, exportUserData, deleteAllUserData } from "@/lib/firebase/db";
 import { hasPasswordLogin, reauthenticate, deleteAccount } from "@/lib/firebase/auth";
 import { STATES, zoneForState } from "@/lib/nigeria";
 import { ageFromDob } from "@/lib/profile";
+import { downloadProfilePdf } from "@/lib/pdf/profilePdf";
 import type { UserProfile, Genotype, SmokingStatus, AlcoholUse } from "@/types";
 
 const BLOOD_GROUPS = ["A+","A-","B+","B-","AB+","AB-","O+","O-"];
@@ -197,6 +198,7 @@ export default function ProfilePage() {
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -226,6 +228,20 @@ export default function ProfilePage() {
       setError("Failed to save. Please try again.");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const downloadPdf = async () => {
+    if (!user) return;
+    setPdfBusy(true);
+    setError("");
+    try {
+      await downloadProfilePdf(formToProfile(user.uid, user.email ?? "", form, tipsRead));
+    } catch (e) {
+      console.error(e);
+      setError("Couldn't create the PDF. Please try again.");
+    } finally {
+      setPdfBusy(false);
     }
   };
 
@@ -405,9 +421,10 @@ export default function ProfilePage() {
               <TextField label="Preferred Hospital / Doctor" value={form.preferredHospital} onChange={f("preferredHospital")} placeholder="e.g. LUTH, Dr. Bello" />
             </div>
 
-            {/* Save */}
+            {/* Save + PDF */}
+            <div className="flex gap-3">
             <button onClick={save} disabled={saving}
-              className={`w-full py-4 rounded-2xl font-body font-semibold text-sm flex items-center justify-center gap-2 transition-all ${
+              className={`flex-1 py-4 rounded-2xl font-body font-semibold text-sm flex items-center justify-center gap-2 transition-all ${
                 saved ? "bg-forest-600/30 border border-forest-500/40 text-forest-400"
                 : saving ? "glass border border-veil/8 text-clay/30 cursor-not-allowed"
                 : "bg-gradient-to-r from-forest-500 to-forest-600 hover:from-forest-400 hover:to-forest-500 text-white shadow-xl shadow-forest-900/50"
@@ -420,6 +437,12 @@ export default function ProfilePage() {
                 <><Save size={16} />Save Health Profile</>
               )}
             </button>
+            <button onClick={downloadPdf} disabled={pdfBusy} title="Download your profile as a PDF"
+              className="px-5 py-4 rounded-2xl glass border border-veil/10 hover:border-forest-500/40 text-clay/70 hover:text-clay font-body font-semibold text-sm flex items-center justify-center gap-2 transition-all disabled:opacity-50">
+              {pdfBusy ? <Loader2 size={16} className="animate-spin" /> : <FileDown size={16} />}
+              <span className="hidden sm:inline">Download PDF</span>
+            </button>
+            </div>
 
             <p className="text-center text-xs font-body text-clay/20 pb-2">
               Your profile is used only to personalize your Care4Me experience.
