@@ -183,6 +183,12 @@ export default function TipsPage() {
         <div className="flex-1 overflow-y-auto px-4 py-4">
           <div className="space-y-3 lg:pb-4 pb-24">
             <SeasonalPanel state={state} />
+            <Link href="/medicines"
+              className="flex items-center gap-3 glass border border-veil/8 hover:border-forest-500/30 rounded-2xl px-5 py-4 transition-all">
+              <Pill size={16} className="text-forest-400" />
+              <span className="flex-1 text-sm font-body text-clay/70">Worried a medicine might be fake? Check it with NAFDAC tools.</span>
+              <span className="text-xs font-body text-forest-400">Medicine check →</span>
+            </Link>
             {filtered.length === 0 && (
               <div className="text-center py-16">
                 <Lightbulb size={36} className="text-clay/20 mx-auto mb-3" />

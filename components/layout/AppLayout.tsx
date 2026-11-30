@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
-import { Heart, MessageCircle, Lightbulb, User, LogOut, Menu, X, Activity, MapPin, Shield, Loader2, HeartPulse } from "lucide-react";
+import { Heart, MessageCircle, Lightbulb, User, LogOut, Menu, X, Activity, MapPin, Shield, Loader2, HeartPulse, Pill } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { signOut } from "@/lib/firebase/auth";
 import { getUserProfile, recordConsent, getDueFollowUps, respondToFollowUp } from "@/lib/firebase/db";
@@ -16,8 +16,12 @@ const NAV = [
   { href: "/chat",       icon: MessageCircle, label: "AI Chat",      sub: "Triage assistant"   },
   { href: "/tips",       icon: Lightbulb,     label: "Health Tips",  sub: "Personalized"       },
   { href: "/facilities", icon: MapPin,        label: "Facilities",   sub: "Find nearby care"   },
+  { href: "/medicines",  icon: Pill,          label: "Medicine Check", sub: "Spot fake drugs"  },
   { href: "/profile",    icon: User,          label: "My Profile",   sub: "Medical history"    },
 ];
+
+// The bottom bar only fits four items; Medicine Check lives in the sidebar and drawer.
+const MOBILE_NAV = NAV.filter(n => n.href !== "/medicines");
 
 // AppLayout remounts on every page; remember a confirmed consent so navigation doesn't re-fetch it.
 let consentConfirmedFor: string | null = null;
@@ -231,7 +235,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
       {/* ── Mobile Bottom Nav ────────────────────────────────────────── */}
       <nav className="lg:hidden fixed bottom-0 left-0 right-0 glass border-t border-veil/5 flex justify-around px-2 py-2 z-40">
-        {NAV.map(({ href, icon: Icon, label }) => {
+        {MOBILE_NAV.map(({ href, icon: Icon, label }) => {
           const active = path.startsWith(href);
           return (
             <Link key={href} href={href}

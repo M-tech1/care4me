@@ -150,6 +150,12 @@ function ResponseCard({ response, agents, onDownloadSummary }: {
             Clinic summary (PDF): show this to the doctor or nurse
           </button>
 
+          {response.urgency_level !== "EMERGENCY" && (
+            <Link href="/medicines" className="block text-xs font-body text-forest-400 hover:underline">
+              Buying medicine? Check it&apos;s genuine →
+            </Link>
+          )}
+
           {/* Disclaimer */}
           <div className="border-t border-veil/5 pt-3">
             <p className="text-xs font-body text-clay/25 italic leading-relaxed">{response.disclaimer}</p>

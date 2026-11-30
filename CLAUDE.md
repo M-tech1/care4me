@@ -29,7 +29,11 @@ care4me-web/
 │   ├── auth/page.tsx             # Login + Register
 │   ├── chat/page.tsx             # AI triage chat (core feature)
 │   ├── profile/page.tsx          # User health profile
-│   └── tips/page.tsx             # Personalised health tips
+│   ├── tips/page.tsx             # Health tips + seasonal risk panel
+│   ├── facilities/page.tsx       # Nearby care facilities
+│   ├── medicines/page.tsx        # Fake-medicine check (NAFDAC MAS, Greenbook, red flags)
+│   ├── privacy/ · terms/         # Legal pages
+│   └── api/triage/route.ts       # Server-side AI triage (keeps provider keys off the client)
 ├── components/
 │   └── layout/AppLayout.tsx      # Authenticated shell (nav + layout)
 ├── lib/                          # Shared logic (no React)
@@ -37,8 +41,14 @@ care4me-web/
 │   │   ├── config.ts             # Firebase app initialisation
 │   │   ├── auth.ts               # signIn / signUp / signOut helpers
 │   │   └── db.ts                 # Firestore read / write helpers
-│   └── ai/
-│       └── triage.ts             # Triage interface + mock implementation
+│   ├── ai/
+│   │   └── triage.ts             # Triage interface (calls /api/triage, mock fallback)
+│   ├── pdf/                      # Clinic summary + profile PDFs (jsPDF/qrcode, lazy-loaded)
+│   ├── health/                   # seasonal.ts (risk calendar), medicines.ts (drug-check data)
+│   ├── followUps.ts              # Check-in rules (24h after SELF_CARE / CLINIC_VISIT)
+│   ├── nigeria.ts                # State → geopolitical zone map
+│   ├── profile.ts                # Age-from-DOB helpers
+│   └── theme.ts                  # Light/dark theme bootstrap
 ├── hooks/
 │   └── useAuth.ts                # Auth state context + hook
 ├── types/
@@ -92,6 +102,7 @@ Utility classes defined in `styles/globals.css`:
 | `users` | `{uid}` | User profile + health data |
 | `conversations` | `{cid}` | Conversation metadata |
 | `conversations/{cid}/messages` | `{mid}` | Individual chat messages |
+| `users/{uid}/followUps` | `{conversationId}` | Follow-up check-ins |
 
 Full schema in `docs/MVP.md`.
 
