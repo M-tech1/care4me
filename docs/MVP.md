@@ -202,6 +202,23 @@ interface UserDocument {
 }
 ```
 
+### `users/{uid}/followUps/{conversationId}`
+
+```typescript
+interface FollowUpDocument {
+  conversationId: string;
+  urgency: "SELF_CARE" | "CLINIC_VISIT";   // EMERGENCY results cancel instead
+  summary: string;              // triage summary shown on re-triage
+  firstSymptom: string;         // user's first message, quoted in the check-in
+  createdAt: Timestamp;
+  dueAt: Timestamp;             // createdAt + 24h
+  status: "pending" | "better" | "same" | "worse" | "dismissed";
+  respondedAt?: Timestamp;
+}
+```
+
+Shown by `AppLayout` on the next visit after `dueAt`. Included in data export and account deletion.
+
 ### `conversations/{cid}`
 
 ```typescript

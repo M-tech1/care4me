@@ -8,7 +8,11 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { triageSymptoms, checkEmergencyFlags } from "@/lib/ai/triage";
-import { createConversation, addMessage, updateConversation, getUserProfile } from "@/lib/firebase/db";
+import {
+  createConversation, addMessage, updateConversation, getUserProfile,
+  upsertFollowUp, cancelFollowUp, getFollowUp,
+} from "@/lib/firebase/db";
+import { followUpActionFor, buildFollowUpMessage } from "@/lib/followUps";
 import NearbyFacilities from "@/components/NearbyFacilities";
 import { downloadClinicSummary } from "@/lib/pdf/clinicSummary";
 import type { TriageResponse, Message, UserProfile } from "@/types";
@@ -207,6 +211,9 @@ export default function ChatPage() {
   const [loading, setLoading] = useState(false);
   const [listening, setListening] = useState(false);
   const isFirstUserMessage = useRef(true);
+  const firstSymptom = useRef<string | null>(null);
+  const followUpId = useRef<string | null>(null);
+  const followUpSeeded = useRef(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -224,11 +231,16 @@ export default function ChatPage() {
   }, [user]);
 
   useEffect(() => {
+    followUpId.current = new URLSearchParams(window.location.search).get("followUp");
+  }, []);
+
+  useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, loading]);
 
   const startNewChat = async () => {
     isFirstUserMessage.current = true;
+    firstSymptom.current = null;
     setMessages([makeWelcome("New conversation started. How can I help you today?")]);
     if (!user) return;
     createConversation(user.uid, "New conversation")
@@ -244,6 +256,7 @@ export default function ChatPage() {
     setInput("");
     setLoading(true);
     if (textareaRef.current) textareaRef.current.style.height = "auto";
+    if (firstSymptom.current === null) firstSymptom.current = text.trim();
 
     if (conversationId) {
       // Set conversation title from first user message
@@ -294,11 +307,45 @@ export default function ChatPage() {
     // Persist assistant message
     if (conversationId) {
       addMessage(conversationId, { role: "assistant", content: response.summary, response, agentsUsed: AGENTS }).catch(console.error);
+      if (user) {
+        const schedule = followUpActionFor(response.urgency_level) === "upsert"
+          ? upsertFollowUp(user.uid, {
+              conversationId,
+              urgency: response.urgency_level,
+              summary: response.summary,
+              firstSymptom: firstSymptom.current ?? text.trim(),
+            })
+          : cancelFollowUp(user.uid, conversationId);
+        schedule.catch(console.error);
+      }
     }
 
     setMessages(prev => [...prev, assistantMsg]);
     setLoading(false);
   };
+
+  // Arriving from a "Same / Worse" check-in: show the earlier assessment and re-triage automatically.
+  useEffect(() => {
+    const id = followUpId.current;
+    if (!user || !conversationId || !id || followUpSeeded.current) return;
+    followUpSeeded.current = true;
+    window.history.replaceState(null, "", "/chat");
+    getFollowUp(user.uid, id)
+      .then(fu => {
+        if (!fu || (fu.status !== "same" && fu.status !== "worse")) return;
+        firstSymptom.current = fu.firstSymptom;
+        setMessages(prev => [...prev, {
+          id: `followup-${fu.id}`,
+          role: "assistant",
+          content: `Earlier assessment (${fu.createdAt.toLocaleDateString("en-NG")}): ${fu.summary}`,
+          ts: new Date(),
+        }]);
+        send(buildFollowUpMessage(fu, fu.status));
+      })
+      .catch(console.error);
+    // send is recreated every render; this must run once per arrival, keyed on the conversation being ready.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, conversationId]);
 
   const downloadSummaryFor = (messageId: string) => {
     const idx = messages.findIndex(m => m.id === messageId);

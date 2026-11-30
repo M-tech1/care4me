@@ -2,10 +2,12 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
-import { Heart, MessageCircle, Lightbulb, User, LogOut, Menu, X, Activity, MapPin, Shield, Loader2 } from "lucide-react";
+import { Heart, MessageCircle, Lightbulb, User, LogOut, Menu, X, Activity, MapPin, Shield, Loader2, HeartPulse } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { signOut } from "@/lib/firebase/auth";
-import { getUserProfile, recordConsent } from "@/lib/firebase/db";
+import { getUserProfile, recordConsent, getDueFollowUps, respondToFollowUp } from "@/lib/firebase/db";
+import { pickFollowUpToShow, followUpPrompt } from "@/lib/followUps";
+import type { FollowUp, FollowUpStatus } from "@/types";
 import { CONSENT_VERSION } from "@/lib/legal";
 import ConsentCheckbox from "@/components/ConsentCheckbox";
 import ThemeToggle from "@/components/ThemeToggle";
@@ -223,6 +225,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
       {/* ── Page Content ────────────────────────────────────────────── */}
       <div className="flex-1 flex flex-col overflow-hidden lg:pt-0 pt-14">
+        <FollowUpCard uid={user.uid} />
         {children}
       </div>
 
@@ -239,6 +242,64 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           );
         })}
       </nav>
+    </div>
+  );
+}
+
+// AppLayout remounts per page; only check Firestore once per session per user.
+let followUpCheckedFor: string | null = null;
+
+function FollowUpCard({ uid }: { uid: string }) {
+  const router = useRouter();
+  const [followUp, setFollowUp] = useState<FollowUp | null>(null);
+  const [thanks, setThanks] = useState(false);
+
+  useEffect(() => {
+    if (followUpCheckedFor === uid) return;
+    followUpCheckedFor = uid;
+    getDueFollowUps(uid, new Date())
+      .then(list => setFollowUp(pickFollowUpToShow(list, new Date())))
+      .catch(console.error);
+  }, [uid]);
+
+  if (thanks) {
+    return (
+      <div className="mx-4 mt-3 px-4 py-3 rounded-2xl bg-forest-900/40 border border-forest-500/30 text-sm font-body text-forest-300">
+        Glad you&apos;re feeling better. Keep resting and drinking water.
+      </div>
+    );
+  }
+  if (!followUp) return null;
+
+  const answer = (status: Exclude<FollowUpStatus, "pending">) => {
+    const fu = followUp;
+    setFollowUp(null);
+    const saved = respondToFollowUp(uid, fu.id, status).catch(console.error);
+    if (status === "better") {
+      setThanks(true);
+      setTimeout(() => setThanks(false), 3000);
+    } else if (status === "same" || status === "worse") {
+      saved.then(() => router.push(`/chat?followUp=${encodeURIComponent(fu.id)}`));
+    }
+  };
+
+  return (
+    <div className="mx-4 mt-3 glass border border-forest-500/25 rounded-2xl p-4 flex-shrink-0">
+      <div className="flex items-start gap-3">
+        <HeartPulse size={18} className="text-forest-400 flex-shrink-0 mt-0.5" />
+        <p className="flex-1 text-sm font-body text-clay/80 leading-relaxed">{followUpPrompt(followUp, new Date())}</p>
+        <button onClick={() => answer("dismissed")} aria-label="Dismiss check-in" className="p-1 text-clay/30 hover:text-clay/60">
+          <X size={14} />
+        </button>
+      </div>
+      <div className="flex gap-2 mt-3 pl-8">
+        <button onClick={() => answer("better")}
+          className="flex-1 py-2 rounded-xl text-xs font-body font-semibold bg-forest-500 hover:bg-forest-400 text-white transition-colors">Better</button>
+        <button onClick={() => answer("same")}
+          className="flex-1 py-2 rounded-xl text-xs font-body font-semibold glass border border-veil/10 text-clay/70 hover:text-clay transition-colors">About the same</button>
+        <button onClick={() => answer("worse")}
+          className="flex-1 py-2 rounded-xl text-xs font-body font-semibold bg-red-500/15 border border-red-500/30 text-red-400 hover:bg-red-500/25 transition-colors">Worse</button>
+      </div>
     </div>
   );
 }

@@ -16,8 +16,9 @@ import {
   Timestamp,
 } from "firebase/firestore";
 import { app } from "./config";
-import type { Message, Conversation, UserProfile } from "@/types";
+import type { Message, Conversation, UserProfile, FollowUp, FollowUpStatus, UrgencyLevel } from "@/types";
 import { CONSENT_VERSION } from "@/lib/legal";
+import { FOLLOW_UP_DELAY_MS } from "@/lib/followUps";
 
 export const db = getFirestore(app);
 
@@ -103,6 +104,65 @@ export async function getConversations(uid: string): Promise<Conversation[]> {
   });
 }
 
+// ── Follow-ups: users/{uid}/followUps/{conversationId} ──────────────────────
+
+function followUpsCol(uid: string) {
+  return collection(db, "users", uid, "followUps");
+}
+
+function toFollowUp(id: string, data: Record<string, unknown>): FollowUp {
+  return {
+    id,
+    conversationId: data.conversationId as string,
+    urgency: data.urgency as UrgencyLevel,
+    summary: data.summary as string,
+    firstSymptom: data.firstSymptom as string,
+    createdAt: (data.createdAt as Timestamp | null)?.toDate() ?? new Date(),
+    dueAt: (data.dueAt as Timestamp | null)?.toDate() ?? new Date(),
+    status: data.status as FollowUpStatus,
+    respondedAt: (data.respondedAt as Timestamp | undefined)?.toDate(),
+  };
+}
+
+export async function upsertFollowUp(
+  uid: string,
+  input: { conversationId: string; urgency: UrgencyLevel; summary: string; firstSymptom: string }
+): Promise<void> {
+  const now = Date.now();
+  await setDoc(doc(followUpsCol(uid), input.conversationId), {
+    ...input,
+    status: "pending",
+    createdAt: Timestamp.fromMillis(now),
+    dueAt: Timestamp.fromMillis(now + FOLLOW_UP_DELAY_MS),
+  });
+}
+
+export async function cancelFollowUp(uid: string, conversationId: string): Promise<void> {
+  const ref = doc(followUpsCol(uid), conversationId);
+  const snap = await getDoc(ref);
+  if (!snap.exists()) return;
+  await updateDoc(ref, { status: "dismissed", respondedAt: serverTimestamp() });
+}
+
+// Single range filter on dueAt avoids a composite index; status is filtered client-side.
+export async function getDueFollowUps(uid: string, now: Date): Promise<FollowUp[]> {
+  const snap = await getDocs(query(followUpsCol(uid), where("dueAt", "<=", Timestamp.fromDate(now))));
+  return snap.docs.map(d => toFollowUp(d.id, d.data()));
+}
+
+export async function respondToFollowUp(
+  uid: string,
+  id: string,
+  status: Exclude<FollowUpStatus, "pending">
+): Promise<void> {
+  await updateDoc(doc(followUpsCol(uid), id), { status, respondedAt: serverTimestamp() });
+}
+
+export async function getFollowUp(uid: string, id: string): Promise<FollowUp | null> {
+  const snap = await getDoc(doc(followUpsCol(uid), id));
+  return snap.exists() ? toFollowUp(snap.id, snap.data()) : null;
+}
+
 export async function recordConsent(
   uid: string,
   details?: Partial<Pick<UserProfile, "fullName" | "email" | "phone">>
@@ -132,10 +192,13 @@ export async function exportUserData(uid: string): Promise<Record<string, unknow
     return { id: c.id, ...(serialize(c.data()) as object), messages: msgs.docs.map(m => ({ id: m.id, ...(serialize(m.data()) as object) })) };
   }));
 
+  const followUpSnap = await getDocs(followUpsCol(uid));
+
   return {
     exportedAt: new Date().toISOString(),
     profile: profileSnap.exists() ? serialize(profileSnap.data()) : null,
     conversations,
+    followUps: followUpSnap.docs.map(f => ({ id: f.id, ...(serialize(f.data()) as object) })),
   };
 }
 
@@ -153,6 +216,13 @@ export async function deleteAllUserData(uid: string): Promise<void> {
       await batch.commit();
     }
     await deleteDoc(c.ref);
+  }
+
+  const followUpSnap = await getDocs(followUpsCol(uid));
+  for (let i = 0; i < followUpSnap.docs.length; i += BATCH_LIMIT) {
+    const batch = writeBatch(db);
+    followUpSnap.docs.slice(i, i + BATCH_LIMIT).forEach(f => batch.delete(f.ref));
+    await batch.commit();
   }
 
   await deleteDoc(doc(db, "users", uid));

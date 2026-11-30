@@ -71,6 +71,20 @@ export interface UserProfile {
   preferredHospital?: string;
 }
 
+export type FollowUpStatus = "pending" | "better" | "same" | "worse" | "dismissed";
+
+export interface FollowUp {
+  id: string;
+  conversationId: string;
+  urgency: UrgencyLevel;
+  summary: string;
+  firstSymptom: string;
+  createdAt: Date;
+  dueAt: Date;
+  status: FollowUpStatus;
+  respondedAt?: Date;
+}
+
 export interface ClinicSummaryInput {
   profile: UserProfile | null;
   response: TriageResponse;
