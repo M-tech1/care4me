@@ -35,7 +35,7 @@ export default function MedicinesPage() {
   return (
     <AppLayout>
       <div className="h-full overflow-y-auto">
-        <div className="max-w-2xl mx-auto px-4 lg:px-6 py-6 pb-28 lg:pb-8 space-y-5">
+        <div className="max-w-2xl mx-auto px-4 lg:px-6 py-6 pb-8 space-y-5">
           <div className="flex items-center gap-3">
             <div className="w-11 h-11 rounded-xl bg-forest-600/30 border border-forest-500/30 flex items-center justify-center">
               <Pill size={20} className="text-forest-400" />

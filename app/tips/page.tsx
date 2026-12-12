@@ -143,24 +143,24 @@ export default function TipsPage() {
     <AppLayout>
       <div className="flex flex-col h-full overflow-hidden">
         {/* Header */}
-        <div className="px-6 py-5 border-b border-veil/5 flex-shrink-0">
-          <div className="flex items-center justify-between mb-4">
-            <div>
+        <div className="px-4 sm:px-6 py-5 border-b border-veil/5 flex-shrink-0">
+          <div className="flex items-center justify-between gap-3 mb-4">
+            <div className="min-w-0">
               <h1 className="font-display font-semibold text-clay text-xl">Health Tips</h1>
               <p className="text-xs font-body text-clay/30 mt-0.5">
                 Nigeria health guidance
                 {unread > 0 && (
-                  <span className="ml-2 bg-forest-500/20 text-forest-400 border border-forest-500/20 text-xs font-mono px-1.5 py-0.5 rounded-full">
+                  <span className="ml-2 whitespace-nowrap bg-forest-500/20 text-forest-400 border border-forest-500/20 text-xs font-mono px-1.5 py-0.5 rounded-full">
                     {unread} unread
                   </span>
                 )}
                 {persisting && <span className="ml-2 text-clay/20">saving…</span>}
               </p>
             </div>
-            <button onClick={clearRead}
-              className="flex items-center gap-2 glass border border-veil/8 hover:border-veil/15 text-clay/50 hover:text-clay px-4 py-2 rounded-xl text-xs font-body transition-all">
+            <button onClick={clearRead} aria-label="Mark all unread"
+              className="flex items-center gap-2 flex-shrink-0 whitespace-nowrap glass border border-veil/8 hover:border-veil/15 text-clay/50 hover:text-clay px-4 py-2 rounded-xl text-xs font-body transition-all">
               <RefreshCw size={13} />
-              Mark all unread
+              <span className="hidden sm:inline">Mark all unread</span>
             </button>
           </div>
 
@@ -181,7 +181,7 @@ export default function TipsPage() {
 
         {/* Tips list */}
         <div className="flex-1 overflow-y-auto px-4 py-4">
-          <div className="space-y-3 lg:pb-4 pb-24">
+          <div className="space-y-3 pb-4">
             <SeasonalPanel state={state} />
             <Link href="/medicines"
               className="flex items-center gap-3 glass border border-veil/8 hover:border-forest-500/30 rounded-2xl px-5 py-4 transition-all">

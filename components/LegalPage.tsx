@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { Heart, ArrowLeft, Phone } from "lucide-react";
+import { ArrowLeft, Phone } from "lucide-react";
+import Logo from "@/components/Logo";
 import { LEGAL_LAST_UPDATED } from "@/lib/legal";
 import ThemeToggle from "@/components/ThemeToggle";
 
@@ -19,11 +20,8 @@ export default function LegalPage({ title, intro, sections }: {
     <div className="min-h-screen bg-forest-950">
       <header className="sticky top-0 z-30 glass border-b border-veil/5">
         <div className="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-forest-400 to-forest-700 flex items-center justify-center">
-              <Heart size={15} className="text-white" />
-            </div>
-            <span className="font-display font-bold text-clay">Care4Me</span>
+          <Link href="/" aria-label="Care4Me home">
+            <Logo variant="compact" className="h-8" priority />
           </Link>
           <div className="flex items-center gap-3">
             <Link href="/" className="flex items-center gap-1.5 text-xs font-body text-clay/50 hover:text-clay transition-colors">

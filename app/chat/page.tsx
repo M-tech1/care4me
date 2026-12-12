@@ -380,7 +380,7 @@ function ChatView() {
     <AppLayout>
       <div className="flex flex-col h-full">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-veil/5 flex-shrink-0">
+        <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-4 border-b border-veil/5 flex-shrink-0">
           <div>
             <h1 className="font-display font-semibold text-clay text-lg">AI Health Chat</h1>
             <p className="text-xs font-body text-clay/30 flex items-center gap-1.5 mt-0.5">
@@ -388,10 +388,10 @@ function ChatView() {
               5-agent pipeline · Emergency detection active
             </p>
           </div>
-          <button onClick={startNewChat}
-            className="flex items-center gap-2 glass border border-veil/8 hover:border-veil/15 text-clay/60 hover:text-clay px-4 py-2 rounded-xl text-xs font-body transition-all">
+          <button onClick={startNewChat} aria-label="New chat"
+            className="flex items-center gap-2 flex-shrink-0 whitespace-nowrap glass border border-veil/8 hover:border-veil/15 text-clay/60 hover:text-clay px-4 py-2 rounded-xl text-xs font-body transition-all">
             <Plus size={13} />
-            New chat
+            <span className="hidden sm:inline">New chat</span>
           </button>
         </div>
 
@@ -476,7 +476,7 @@ function ChatView() {
         )}
 
         {/* Input */}
-        <div className="px-4 pb-4 lg:pb-4 pb-20 border-t border-veil/5 pt-3 flex-shrink-0">
+        <div className="px-4 pb-3 lg:pb-4 border-t border-veil/5 pt-3 flex-shrink-0">
           <div className="flex gap-2 items-end">
             <button onClick={() => setListening(!listening)}
               className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 transition-all ${
@@ -498,7 +498,7 @@ function ChatView() {
                 placeholder={listening ? "Listening..." : "Describe your symptoms..."}
                 rows={1}
                 disabled={loading}
-                className="w-full bg-transparent px-4 py-3 text-sm font-body text-clay placeholder-clay/25 resize-none outline-none max-h-32 leading-relaxed"
+                className="w-full bg-transparent px-4 py-3 text-base lg:text-sm font-body text-clay placeholder-clay/25 resize-none outline-none max-h-32 leading-relaxed"
               />
             </div>
 

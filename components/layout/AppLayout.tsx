@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
-import { Heart, MessageCircle, Lightbulb, User, LogOut, Menu, X, Activity, MapPin, Shield, Loader2, HeartPulse, Pill } from "lucide-react";
+import { MessageCircle, Lightbulb, User, LogOut, Menu, X, Activity, MapPin, Shield, Loader2, HeartPulse, Pill } from "lucide-react";
+import Logo from "@/components/Logo";
 import { useAuth } from "@/hooks/useAuth";
 import { signOut } from "@/lib/firebase/auth";
 import { getUserProfile, recordConsent, getDueFollowUps, respondToFollowUp } from "@/lib/firebase/db";
@@ -13,11 +14,11 @@ import ConsentCheckbox from "@/components/ConsentCheckbox";
 import ThemeToggle from "@/components/ThemeToggle";
 
 const NAV = [
-  { href: "/chat",       icon: MessageCircle, label: "AI Chat",      sub: "Triage assistant"   },
-  { href: "/tips",       icon: Lightbulb,     label: "Health Tips",  sub: "Personalized"       },
-  { href: "/facilities", icon: MapPin,        label: "Facilities",   sub: "Find nearby care"   },
-  { href: "/medicines",  icon: Pill,          label: "Medicine Check", sub: "Spot fake drugs"  },
-  { href: "/profile",    icon: User,          label: "My Profile",   sub: "Medical history"    },
+  { href: "/chat",       icon: MessageCircle, label: "AI Chat",      short: "Chat",       sub: "Triage assistant"   },
+  { href: "/tips",       icon: Lightbulb,     label: "Health Tips",  short: "Tips",       sub: "Personalized"       },
+  { href: "/facilities", icon: MapPin,        label: "Facilities",   short: "Facilities", sub: "Find nearby care"   },
+  { href: "/medicines",  icon: Pill,          label: "Medicine Check", short: "Medicines", sub: "Spot fake drugs"  },
+  { href: "/profile",    icon: User,          label: "My Profile",   short: "Profile",    sub: "Medical history"    },
 ];
 
 // The bottom bar only fits four items; Medicine Check lives in the sidebar and drawer.
@@ -76,11 +77,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   if (loading || !user || consent === "checking") {
     return (
-      <div className="min-h-screen bg-forest-950 flex items-center justify-center">
+      <div className="min-h-dvh bg-forest-950 flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
-          <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-forest-400 to-forest-700 flex items-center justify-center shadow-xl">
-            <Heart size={20} className="text-white" />
-          </div>
+          <Logo variant="mark" className="h-10" priority />
           <div className="w-5 h-5 border-2 border-forest-500/30 border-t-forest-400 rounded-full animate-spin" />
         </div>
       </div>
@@ -92,19 +91,15 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const initial = displayName.charAt(0).toUpperCase();
 
   return (
-    <div className="flex h-screen bg-forest-950 overflow-hidden">
+    <div className="flex h-dvh bg-forest-950 overflow-hidden">
       {/* ── Desktop Sidebar ─────────────────────────────────────────── */}
       <aside className="hidden lg:flex flex-col w-72 border-r border-veil/5 glass flex-shrink-0">
         {/* Logo */}
         <div className="px-6 py-6 border-b border-veil/5">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-forest-400 to-forest-600 flex items-center justify-center shadow-lg shadow-forest-900/50">
-              <Heart size={18} className="text-white" />
-            </div>
-            <div>
-              <h1 className="font-display font-bold text-clay text-base tracking-tight">Care4Me</h1>
-              <p className="text-xs font-body text-clay/30">AI Health Companion</p>
-            </div>
+            <Link href="/chat" aria-label="Care4Me home">
+              <Logo variant="primary" className="h-11" priority />
+            </Link>
             <ThemeToggle className="ml-auto" />
           </div>
         </div>
@@ -178,12 +173,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
       {/* ── Mobile Top Bar ──────────────────────────────────────────── */}
       <div className="lg:hidden fixed top-0 left-0 right-0 z-40 flex items-center justify-between px-4 py-3.5 glass border-b border-veil/5">
-        <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-forest-600 flex items-center justify-center">
-            <Heart size={14} className="text-white" />
-          </div>
-          <span className="font-display font-bold text-clay">Care4Me</span>
-        </div>
+        <Logo variant="compact" className="h-7" priority />
         <div className="flex items-center gap-1">
           <ThemeToggle />
           <button onClick={() => setOpen(true)} className="p-2 text-clay/60">
@@ -198,12 +188,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setOpen(false)} />
           <div className="absolute left-0 top-0 bottom-0 w-72 glass border-r border-veil/5 flex flex-col p-4 pt-6">
             <div className="flex items-center justify-between mb-6">
-              <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg bg-forest-600 flex items-center justify-center">
-                  <Heart size={14} className="text-white" />
-                </div>
-                <span className="font-display font-bold text-clay">Care4Me</span>
-              </div>
+              <Logo variant="compact" className="h-7" />
               <button onClick={() => setOpen(false)} className="p-2 text-clay/50"><X size={20} /></button>
             </div>
             <nav className="space-y-1">
@@ -228,20 +213,21 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       )}
 
       {/* ── Page Content ────────────────────────────────────────────── */}
-      <div className="flex-1 flex flex-col overflow-hidden lg:pt-0 pt-14">
+      {/* Mobile: padding reserves the fixed top bar and bottom nav (plus the iPhone home-indicator inset) so pages never sit under them. */}
+      <div className="flex-1 min-w-0 flex flex-col overflow-hidden pt-14 pb-[calc(4.75rem+env(safe-area-inset-bottom))] lg:p-0">
         <FollowUpCard uid={user.uid} />
-        {children}
+        <div className="flex-1 min-h-0">{children}</div>
       </div>
 
       {/* ── Mobile Bottom Nav ────────────────────────────────────────── */}
-      <nav className="lg:hidden fixed bottom-0 left-0 right-0 glass border-t border-veil/5 flex justify-around px-2 py-2 z-40">
-        {MOBILE_NAV.map(({ href, icon: Icon, label }) => {
+      <nav className="lg:hidden fixed bottom-0 left-0 right-0 glass border-t border-veil/5 flex justify-around px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] z-40">
+        {MOBILE_NAV.map(({ href, icon: Icon, short }) => {
           const active = path.startsWith(href);
           return (
             <Link key={href} href={href}
-              className={`flex flex-col items-center gap-1 px-5 py-2 rounded-xl transition-all ${active ? "text-forest-400" : "text-clay/30"}`}>
+              className={`flex flex-col items-center gap-1 px-3 sm:px-5 py-2 rounded-xl transition-all ${active ? "text-forest-400" : "text-clay/30"}`}>
               <Icon size={21} />
-              <span className="text-xs font-body">{label.split(" ")[0]}</span>
+              <span className="text-xs font-body">{short}</span>
             </Link>
           );
         })}

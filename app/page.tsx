@@ -3,7 +3,6 @@ import Link from "next/link";
 import ThemeToggle from "@/components/ThemeToggle";
 import { useState, useEffect, useRef } from "react";
 import {
-  Heart,
   MessageCircle,
   Shield,
   Mic,
@@ -18,7 +17,11 @@ import {
   CheckCircle,
   AlertCircle,
   AlertTriangle,
+  Menu,
+  X,
 } from "lucide-react";
+import Logo from "@/components/Logo";
+import { FeatureShowcases } from "./LandingShowcases";
 
 // ── Data ──────────────────────────────────────────────────────────────────────
 const SYMPTOMS = [
@@ -65,6 +68,13 @@ const AGENTS = [
   { name: "Simplifier", color: "bg-purple-500", desc: "Plain language" },
 ];
 
+const NAV_LINKS = [
+  { href: "#features", label: "Features" },
+  { href: "#how", label: "How it works" },
+  { href: "#tools", label: "Tools" },
+  { href: "#safety", label: "Safety" },
+];
+
 const STATS = [
   { value: "30+", label: "Emergency red flags", icon: Shield },
   { value: "5", label: "AI agents per query", icon: Zap },
@@ -98,7 +108,7 @@ const FEATURES = [
     icon: Mic,
     title: "Voice Input",
     desc: "Speak your symptoms in your natural voice. Speech-to-text and text-to-speech playback for full accessibility.",
-    tag: "Accessibility",
+    tag: "Coming soon",
     color: "from-blue-600 to-blue-800",
   },
   {
@@ -262,9 +272,7 @@ function ChatInterface({
               <div className="w-3 h-3 rounded-full bg-forest-500/70" />
             </div>
             <div className="flex items-center gap-2">
-              <div className="w-5 h-5 rounded-lg bg-forest-600 flex items-center justify-center">
-                <Heart size={10} className="text-white" />
-              </div>
+              <Logo variant="mark" className="h-5" />
               <span className="text-xs font-mono text-clay/50">
                 care4me · ai triage
               </span>
@@ -615,6 +623,7 @@ function HeroBg() {
 }
 
 export default function LandingPage() {
+  const [menuOpen, setMenuOpen] = useState(false);
   const [symptomIdx, setSymptomIdx] = useState(0);
   const [displayedText, setDisplayedText] = useState("");
   const [isTyping, setIsTyping] = useState(true);
@@ -640,41 +649,67 @@ export default function LandingPage() {
   return (
     <div className="min-h-screen bg-forest-950 text-clay overflow-x-hidden">
       {/* ── NAV ─────────────────────────────────────────────────────────── */}
-      <nav className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-6 md:px-12 py-4 glass border-b border-veil/5">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-forest-400 to-forest-600 flex items-center justify-center shadow-lg shadow-forest-900/50">
-            <Heart size={16} className="text-white" />
+      <nav className="fixed top-0 left-0 right-0 z-50 glass border-b border-veil/5">
+        <div className="flex items-center justify-between gap-3 px-4 sm:px-6 md:px-12 py-3 md:py-4">
+          <Link href="/" aria-label="Care4Me home" className="flex flex-shrink-0" onClick={() => setMenuOpen(false)}>
+            <Logo variant="compact" className="h-7 sm:hidden" priority />
+            <Logo variant="primary" className="hidden sm:inline-flex h-11" priority />
+          </Link>
+          <div className="hidden md:flex items-center gap-8 text-sm text-clay/60 font-body">
+            {NAV_LINKS.map(({ href, label }) => (
+              <a key={href} href={href} className="hover:text-clay transition-colors">
+                {label}
+              </a>
+            ))}
           </div>
-          <span className="font-display font-semibold text-lg text-clay tracking-tight">
-            Care4Me
-          </span>
+          <div className="flex items-center gap-2 md:gap-3">
+            <ThemeToggle className="hidden md:inline-flex" />
+            <Link
+              href="/auth"
+              className="hidden md:inline-block text-sm text-clay/70 hover:text-clay transition-colors px-4 py-2 font-body"
+            >
+              Sign in
+            </Link>
+            <Link
+              href="/auth"
+              className="whitespace-nowrap text-sm bg-forest-500 hover:bg-forest-400 text-white px-4 md:px-5 py-2 md:py-2.5 rounded-full font-body font-medium transition-all shadow-lg shadow-forest-900/50"
+            >
+              Get started
+            </Link>
+            <button
+              onClick={() => setMenuOpen((o) => !o)}
+              aria-label={menuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={menuOpen}
+              className="md:hidden p-2 -mr-2 text-clay/70 hover:text-clay transition-colors"
+            >
+              {menuOpen ? <X size={22} /> : <Menu size={22} />}
+            </button>
+          </div>
         </div>
-        <div className="hidden md:flex items-center gap-8 text-sm text-clay/60 font-body">
-          <a href="#features" className="hover:text-clay transition-colors">
-            Features
-          </a>
-          <a href="#how" className="hover:text-clay transition-colors">
-            How it works
-          </a>
-          <a href="#safety" className="hover:text-clay transition-colors">
-            Safety
-          </a>
-        </div>
-        <div className="flex items-center gap-3">
-          <ThemeToggle />
-          <Link
-            href="/auth"
-            className="text-sm text-clay/70 hover:text-clay transition-colors px-4 py-2 font-body"
-          >
-            Sign in
-          </Link>
-          <Link
-            href="/auth"
-            className="text-sm bg-forest-500 hover:bg-forest-400 text-white px-5 py-2.5 rounded-full font-body font-medium transition-all shadow-lg shadow-forest-900/50"
-          >
-            Get started
-          </Link>
-        </div>
+
+        {menuOpen && (
+          <div className="md:hidden bg-forest-950/95 border-t border-veil/5 px-4 pb-4 pt-2 animate-fade-in">
+            {NAV_LINKS.map(({ href, label }) => (
+              <a
+                key={href}
+                href={href}
+                onClick={() => setMenuOpen(false)}
+                className="block py-3 text-sm font-body text-clay/70 hover:text-clay border-b border-veil/5 transition-colors"
+              >
+                {label}
+              </a>
+            ))}
+            <div className="flex items-center justify-between pt-4">
+              <Link
+                href="/auth"
+                className="text-sm font-body font-medium text-forest-400 hover:text-forest-300 transition-colors"
+              >
+                Sign in
+              </Link>
+              <ThemeToggle />
+            </div>
+          </div>
+        )}
       </nav>
 
       {/* ── HERO ────────────────────────────────────────────────────────── */}
@@ -774,7 +809,7 @@ export default function LandingPage() {
                   ({ level, color, border, bg, text, Icon }) => (
                     <div
                       key={level}
-                      className={`flex items-start gap-2.5 ${bg} border ${border} rounded-2xl px-3.5 py-2.5 w-full sm:w-auto`}
+                      className={`flex items-start gap-2.5 text-left ${bg} border ${border} rounded-2xl px-3.5 py-2.5 w-full sm:w-auto`}
                     >
                       <Icon
                         size={14}
@@ -858,7 +893,7 @@ export default function LandingPage() {
       <section id="how" className="py-20 px-6">
         <div className="max-w-4xl mx-auto">
           <div className="text-center mb-14">
-            <h2 className="font-display text-4xl md:text-5xl font-bold text-clay mb-4">
+            <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-clay mb-4">
               Every response tells you
               <br />
               exactly what to do
@@ -891,6 +926,8 @@ export default function LandingPage() {
         </div>
       </section>
 
+      <FeatureShowcases />
+
       {/* ── FEATURES ─────────────────────────────────────────────────────── */}
       <section id="features" className="py-20 px-6">
         <div className="max-w-6xl mx-auto">
@@ -898,7 +935,7 @@ export default function LandingPage() {
             <p className="font-mono text-xs text-forest-400 uppercase tracking-widest mb-3">
               Everything included
             </p>
-            <h2 className="font-display text-4xl md:text-5xl font-bold text-clay">
+            <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-clay">
               Built for the Nigerian
               <br />
               health context
@@ -989,10 +1026,8 @@ export default function LandingPage() {
       {/* ── CTA ─────────────────────────────────────────────────────────── */}
       <section className="py-24 px-6">
         <div className="max-w-3xl mx-auto text-center">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-forest-400 to-forest-600 flex items-center justify-center mx-auto mb-8 shadow-2xl shadow-forest-900/50 animate-float">
-            <Heart size={32} className="text-white" />
-          </div>
-          <h2 className="font-display text-5xl md:text-6xl font-bold text-clay mb-6 leading-tight">
+          <Logo variant="mark" className="h-16 mx-auto mb-8 animate-float" />
+          <h2 className="font-display text-4xl sm:text-5xl md:text-6xl font-bold text-clay mb-6 leading-tight">
             Start taking control
             <br />
             of your health today
@@ -1018,14 +1053,7 @@ export default function LandingPage() {
       {/* ── FOOTER ──────────────────────────────────────────────────────── */}
       <footer className="border-t border-veil/5 px-6 py-8">
         <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-6 h-6 rounded-lg bg-forest-600 flex items-center justify-center">
-              <Heart size={12} className="text-white" />
-            </div>
-            <span className="font-display font-semibold text-clay/70">
-              Care4Me
-            </span>
-          </div>
+          <Logo variant="compact" className="h-7" />
           <p className="text-xs font-body text-clay/30 text-center">
             NDPA 2023 Aligned · Encrypted at Rest · Built for Nigeria
           </p>

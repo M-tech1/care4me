@@ -164,7 +164,7 @@ export default function FacilitiesPage() {
               </div>
 
               {/* Facility list */}
-              <div className="flex-1 overflow-y-auto px-4 pb-24 lg:pb-4 space-y-3 pt-2">
+              <div className="flex-1 overflow-y-auto px-4 pb-4 space-y-3 pt-2">
                 {visible.length === 0 && (
                   <div className="text-center py-12">
                     <p className="text-clay/30 font-body text-sm">No facilities match this filter</p>
