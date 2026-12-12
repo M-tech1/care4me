@@ -260,7 +260,7 @@ export default function ProfilePage() {
   return (
     <AppLayout>
       <div className="h-full overflow-y-auto">
-        <div className="max-w-2xl mx-auto px-4 lg:px-6 py-6 pb-28 lg:pb-8">
+        <div className="max-w-2xl mx-auto px-4 lg:px-6 py-6 pb-8">
 
           {/* Header */}
           <div className="mb-7">

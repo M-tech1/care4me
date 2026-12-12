@@ -41,7 +41,11 @@ export async function createPdfWriter(
   qrText: string,
   options: PdfOptions = {},
 ): Promise<PdfWriter> {
-  const [{ jsPDF }, QRCode] = await Promise.all([import("jspdf"), import("qrcode")]);
+  const [{ jsPDF }, QRCode, { PDF_LOGO_PNG, PDF_LOGO_ASPECT }] = await Promise.all([
+    import("jspdf"),
+    import("qrcode"),
+    import("./logo"),
+  ]);
   const doc = new jsPDF({ unit: "mm", format: "a4", compress: options.compress ?? true });
   const pageW = doc.internal.pageSize.getWidth();
   const pageH = doc.internal.pageSize.getHeight();
@@ -93,10 +97,11 @@ export async function createPdfWriter(
   color(MUTED);
   doc.text(["Scan with any phone camera", "for a text version (no internet)"], qrLeft + QR_SIZE / 2, PAGE_MARGIN + QR_SIZE + 3.5, { align: "center" });
 
-  font("bold", 18);
-  color(BRAND);
-  doc.text("Care4Me", PAGE_MARGIN, y + 6);
-  y += 10;
+  // 48 mm keeps the primary lockup above the brand book's 40 mm print minimum.
+  const logoW = 48;
+  const logoH = logoW / PDF_LOGO_ASPECT;
+  doc.addImage(PDF_LOGO_PNG, "PNG", PAGE_MARGIN, y, logoW, logoH);
+  y += logoH + 4;
   font("bold", 13);
   color(INK);
   doc.text(sanitizePdfText(title), PAGE_MARGIN, y + 5);

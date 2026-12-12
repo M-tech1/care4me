@@ -3,7 +3,8 @@ import Link from "next/link";
 import ThemeToggle from "@/components/ThemeToggle";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Heart, Eye, EyeOff, ArrowRight, Shield, Lock } from "lucide-react";
+import { Eye, EyeOff, ArrowRight, Shield, Lock } from "lucide-react";
+import Logo from "@/components/Logo";
 import { signIn, signUp, signInWithGoogle } from "@/lib/firebase/auth";
 import { recordConsent } from "@/lib/firebase/db";
 import ConsentCheckbox from "@/components/ConsentCheckbox";
@@ -68,10 +69,7 @@ export default function AuthPage() {
         {/* Logo */}
         <div className="text-center mb-10">
           <Link href="/" className="inline-flex flex-col items-center gap-3">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-forest-400 to-forest-700 flex items-center justify-center shadow-2xl shadow-forest-900/60">
-              <Heart size={28} className="text-white" />
-            </div>
-            <span className="font-display font-bold text-clay text-xl tracking-tight">Care4Me</span>
+            <Logo variant="compact" className="h-10" priority />
           </Link>
           <h1 className="font-body text-clay/50 text-sm mt-2">
             {mode === "login" ? "Welcome back" : "Create your account"}
