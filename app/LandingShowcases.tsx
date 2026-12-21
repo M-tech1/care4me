@@ -9,7 +9,6 @@ import {
   Lightbulb,
   MapPin,
   Navigation,
-  Phone,
   Pill,
   ShieldCheck,
   AlertTriangle,
@@ -19,7 +18,8 @@ import {
 import type { LucideIcon } from "lucide-react";
 import Logo from "@/components/Logo";
 import { getSeasonalRisks, SEASONAL_RISKS } from "@/lib/health/seasonal";
-import { findNearest, formatDistance } from "@/lib/facilities/geo";
+import { rankByDistance, formatDistance } from "@/lib/facilities/geo";
+import type { Facility } from "@/lib/facilities/types";
 import { MAS_SHORT_CODE, RED_FLAGS } from "@/lib/health/medicines";
 
 // ── Animation helpers ─────────────────────────────────────────────────────────
@@ -196,6 +196,12 @@ function TipsDemo() {
 // ── Facilities map demo ───────────────────────────────────────────────────────
 
 const DEMO_LOCATION = { lat: 6.505, lng: 3.355, label: "Surulere, Lagos" };
+// Real entries from the GRID3 dataset (public/facilities/6_3.json), so the demo matches the app.
+const DEMO_FACILITIES: Facility[] = [
+  { id: "707",   name: "Akerele Primary Health Center", level: "PRIMARY",   kind: "PRIMARY_HEALTH_CENTRE", ownership: "PUBLIC",  state: "Lagos", lga: "Surulere", lat: 6.50561, lng: 3.35475 },
+  { id: "1996",  name: "The American Hospital",         level: "SECONDARY", kind: "GENERAL_HOSPITAL",      ownership: "PRIVATE", state: "Lagos", lga: "Surulere", lat: 6.50575, lng: 3.35312 },
+  { id: "52575", name: "Specialist Hospital",           level: "SECONDARY",                                ownership: "PRIVATE", state: "Lagos", lga: "Surulere", lat: 6.50707, lng: 3.35707 },
+];
 const MAP_W = 400;
 const MAP_H = 200;
 
@@ -210,7 +216,7 @@ function FacilitiesDemo() {
   const [ref, inView] = useInView<HTMLDivElement>();
   const { step, cycle } = useDemoSteps(7, 1300, inView);
   const facilities = useMemo(() => {
-    const near = findNearest(DEMO_LOCATION.lat, DEMO_LOCATION.lng, 3);
+    const near = rankByDistance(DEMO_FACILITIES, DEMO_LOCATION.lat, DEMO_LOCATION.lng, { count: 3, maxKm: 50 });
     const maxKm = Math.max(...near.map((f) => f.distanceKm));
     const cx = MAP_W / 2;
     const cy = MAP_H / 2;
@@ -285,7 +291,7 @@ function FacilitiesDemo() {
                 <MapPin size={14} className={active ? "text-gold flex-shrink-0" : "text-forest-400 flex-shrink-0"} />
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-body font-semibold text-clay truncate">{f.name}</p>
-                  <p className="text-[10px] font-mono text-clay/35 truncate">{f.address}</p>
+                  <p className="text-[10px] font-mono text-clay/35 truncate">{f.lga}, {f.state}</p>
                 </div>
                 <span className="text-[11px] font-mono text-clay/60 flex-shrink-0">{formatDistance(f.distanceKm)}</span>
               </div>
@@ -296,11 +302,6 @@ function FacilitiesDemo() {
               <span className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full bg-forest-500 text-white text-xs font-body font-medium py-2">
                 <Navigation size={12} /> Directions
               </span>
-              {nearest.phone && (
-                <span className="inline-flex items-center justify-center gap-1.5 rounded-full border border-veil/10 text-clay/70 text-xs font-mono px-3 py-2">
-                  <Phone size={12} /> Call
-                </span>
-              )}
             </div>
           )}
         </div>
@@ -420,8 +421,8 @@ const COPY: Record<"tips" | "facilities" | "medicines", ShowcaseCopy> = {
     title: <>From &ldquo;what should I do?&rdquo;{" "}<br className="hidden sm:inline" />to &ldquo;where do I go?&rdquo;</>,
     lead: "When your triage result says visit a clinic or go to hospital, Care4Me shows the nearest right facility on a map, from PHCs to teaching hospitals.",
     points: [
-      "Matched to your urgency: clinics for a CLINIC VISIT, emergency-ready hospitals for an EMERGENCY",
-      "Distances from where you are, with one tap for directions or a phone call",
+      "Matched to your urgency: clinics for a CLINIC VISIT, general and teaching hospitals for an EMERGENCY",
+      "Over 50,000 facilities from the national registry, with one tap for directions",
       "Covers PHCs, general hospitals, federal medical centres and teaching hospitals",
     ],
     cta: { label: "Find care near you", href: "/facilities" },

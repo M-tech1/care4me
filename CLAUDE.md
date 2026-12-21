@@ -45,6 +45,7 @@ care4me-web/
 │   │   └── triage.ts             # Triage interface (calls /api/triage, mock fallback)
 │   ├── pdf/                      # Clinic summary + profile PDFs (jsPDF/qrcode, lazy-loaded)
 │   ├── health/                   # seasonal.ts (risk calendar), medicines.ts (drug-check data)
+│   ├── facilities/               # geo.ts (tile loading, ranking), types.ts — data in public/facilities/
 │   ├── followUps.ts              # Check-in rules (24h after SELF_CARE / CLINIC_VISIT)
 │   ├── nigeria.ts                # State → geopolitical zone map
 │   ├── profile.ts                # Age-from-DOB helpers
@@ -55,6 +56,7 @@ care4me-web/
 │   └── index.ts                  # Shared TypeScript interfaces
 ├── docs/
 │   └── MVP.md                    # Full product documentation
+├── public/facilities/            # GRID3 facility tiles (generated: scripts/build-facilities.py)
 ├── styles/globals.css
 ├── tailwind.config.js
 └── CLAUDE.md
