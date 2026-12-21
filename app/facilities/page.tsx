@@ -1,73 +1,35 @@
 "use client";
 import AppLayout from "@/components/layout/AppLayout";
-import { useState, useCallback } from "react";
-import { MapPin, Navigation, Loader2, AlertCircle, Phone, ExternalLink, Building2 } from "lucide-react";
-import { findNearest, formatDistance, type NearbyFacility } from "@/lib/facilities/geo";
-import type { FacilityType as FT } from "@/lib/facilities/data";
+import { useState } from "react";
+import { MapPin, Navigation, Loader2, AlertCircle, Building2 } from "lucide-react";
+import { useNearbyFacilities } from "@/hooks/useNearbyFacilities";
+import { FacilityCard, OriginNote, StatePicker, FarNotice, DataCredit } from "@/components/facilities/FacilityParts";
+import type { NearbyFacility } from "@/lib/facilities/types";
 
-const TYPE_LABEL: Record<FT, string> = {
-  TEACHING_HOSPITAL:      "Teaching Hospital",
-  FEDERAL_MEDICAL_CENTRE: "Federal Medical Centre",
-  SPECIALIST_HOSPITAL:    "Specialist Hospital",
-  GENERAL_HOSPITAL:       "General Hospital",
-  PHC:                    "Primary Health Centre",
-};
+type FilterType = "all" | "hospitals" | "primary" | "public";
 
-const TYPE_COLOR: Record<FT, string> = {
-  TEACHING_HOSPITAL:      "text-amber-400 bg-amber-500/10 border-amber-500/20",
-  FEDERAL_MEDICAL_CENTRE: "text-blue-400 bg-blue-500/10 border-blue-500/20",
-  SPECIALIST_HOSPITAL:    "text-purple-400 bg-purple-500/10 border-purple-500/20",
-  GENERAL_HOSPITAL:       "text-forest-400 bg-forest-500/10 border-forest-500/20",
-  PHC:                    "text-teal-400 bg-teal-500/10 border-teal-500/20",
-};
-
-type FilterType = "all" | "emergency" | FT;
-
-const FILTERS: { key: FilterType; label: string }[] = [
-  { key: "all",                    label: "All"               },
-  { key: "emergency",              label: "Emergency"         },
-  { key: "TEACHING_HOSPITAL",      label: "Teaching Hospital" },
-  { key: "FEDERAL_MEDICAL_CENTRE", label: "Federal Medical"  },
-  { key: "GENERAL_HOSPITAL",       label: "General Hospital"  },
-  { key: "PHC",                    label: "PHC"               },
+const FILTERS: { key: FilterType; label: string; test: (f: NearbyFacility) => boolean }[] = [
+  { key: "all",       label: "All",          test: () => true },
+  { key: "hospitals", label: "Hospitals",    test: f => f.level !== "PRIMARY" },
+  { key: "primary",   label: "Primary care", test: f => f.level === "PRIMARY" },
+  { key: "public",    label: "Government",   test: f => f.ownership === "PUBLIC" },
 ];
 
-type GeoStatus = "idle" | "loading" | "success" | "denied" | "unavailable" | "timeout";
+const OPTS = { count: 40 };
 
 export default function FacilitiesPage() {
-  const [status, setStatus] = useState<GeoStatus>("idle");
-  const [all, setAll] = useState<NearbyFacility[]>([]);
+  const { status, facilities, origin, locate, chooseState } = useNearbyFacilities();
   const [filter, setFilter] = useState<FilterType>("all");
 
-  const findNearby = useCallback(() => {
-    if (!navigator.geolocation) { setStatus("unavailable"); return; }
-    setStatus("loading");
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const results = findNearest(pos.coords.latitude, pos.coords.longitude, 20, false);
-        setAll(results);
-        setStatus("success");
-      },
-      (err) => {
-        if (err.code === GeolocationPositionError.PERMISSION_DENIED) setStatus("denied");
-        else if (err.code === GeolocationPositionError.TIMEOUT) setStatus("timeout");
-        else setStatus("unavailable");
-      },
-      { timeout: 12000, maximumAge: 300_000 },
-    );
-  }, []);
-
-  const visible = all.filter(f => {
-    if (filter === "all") return true;
-    if (filter === "emergency") return f.emergency;
-    return f.type === filter;
-  });
+  const findNearby = () => locate(OPTS);
+  const pickState = (s: string) => chooseState(s, OPTS);
+  const activeTest = FILTERS.find(x => x.key === filter)?.test ?? (() => true);
+  const visible = facilities.filter(activeTest);
 
   return (
     <AppLayout>
       <div className="flex flex-col h-full overflow-hidden">
 
-        {/* Header */}
         <div className="px-6 py-5 border-b border-veil/5 flex-shrink-0">
           <div className="flex items-center gap-3 mb-1">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-forest-500/20 to-forest-700/20 border border-forest-500/20 flex items-center justify-center">
@@ -80,10 +42,8 @@ export default function FacilitiesPage() {
           </div>
         </div>
 
-        {/* Content */}
         <div className="flex-1 overflow-y-auto">
 
-          {/* Idle / prompt to enable location */}
           {status === "idle" && (
             <div className="flex flex-col items-center justify-center h-full px-6 text-center gap-6">
               <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-forest-500/10 to-forest-700/10 border border-forest-500/15 flex items-center justify-center">
@@ -102,21 +62,22 @@ export default function FacilitiesPage() {
                 <Navigation size={16} />
                 Find facilities near me
               </button>
+              <div className="w-full max-w-xs text-xs font-body">
+                <StatePicker onPick={pickState} label="Or choose your state:" />
+              </div>
               <p className="text-xs font-body text-clay/20">
-                Your location is used only to calculate distances — it is never stored.
+                Your location is used only to calculate distances. It is never stored.
               </p>
             </div>
           )}
 
-          {/* Loading */}
           {status === "loading" && (
             <div className="flex flex-col items-center justify-center h-full gap-3">
               <Loader2 size={28} className="text-forest-400 animate-spin" />
-              <p className="text-sm font-body text-clay/40">Getting your location…</p>
+              <p className="text-sm font-body text-clay/40">Finding facilities…</p>
             </div>
           )}
 
-          {/* Error states */}
           {(status === "denied" || status === "unavailable" || status === "timeout") && (
             <div className="flex flex-col items-center justify-center h-full px-6 gap-4">
               <AlertCircle size={32} className="text-amber-400" />
@@ -126,8 +87,8 @@ export default function FacilitiesPage() {
                 </p>
                 <p className="text-sm font-body text-clay/40 max-w-xs leading-relaxed">
                   {status === "denied"
-                    ? "Enable location access in your browser settings, then try again."
-                    : "Check your connection or GPS signal and try again."}
+                    ? "Enable location access in your browser settings, or choose your state below."
+                    : "Check your connection or GPS signal, or choose your state below."}
                 </p>
               </div>
               <button onClick={findNearby}
@@ -135,16 +96,21 @@ export default function FacilitiesPage() {
                 <Navigation size={14} />
                 Try again
               </button>
+              <div className="w-full max-w-xs text-xs font-body">
+                <StatePicker onPick={pickState} label="Choose your state:" />
+              </div>
             </div>
           )}
 
-          {/* Results */}
-          {status === "success" && (
+          {status === "success" && origin && (
             <div className="flex flex-col h-full">
 
-              {/* Filter bar */}
-              <div className="px-4 pt-4 pb-2 flex gap-2 overflow-x-auto scrollbar-hide flex-shrink-0">
-                {FILTERS.map(({ key, label }) => (
+              <div className="px-4 pt-4 flex-shrink-0">
+                <OriginNote origin={origin} onPickState={pickState} />
+              </div>
+
+              <div className="px-4 pt-3 pb-2 flex gap-2 overflow-x-auto scrollbar-hide flex-shrink-0">
+                {FILTERS.map(({ key, label, test }) => (
                   <button key={key} onClick={() => setFilter(key)}
                     className={`flex-shrink-0 text-xs font-body px-3 py-1.5 rounded-full border transition-all ${
                       filter === key
@@ -152,87 +118,27 @@ export default function FacilitiesPage() {
                         : "glass border-veil/8 text-clay/40 hover:text-clay/70"
                     }`}>
                     {label}
-                    {key !== "all" && (
-                      <span className="ml-1 text-clay/30">
-                        ({key === "emergency"
-                          ? all.filter(f => f.emergency).length
-                          : all.filter(f => f.type === key).length})
-                      </span>
-                    )}
+                    {key !== "all" && <span className="ml-1 text-clay/30">({facilities.filter(test).length})</span>}
                   </button>
                 ))}
               </div>
 
-              {/* Facility list */}
               <div className="flex-1 overflow-y-auto px-4 pb-4 space-y-3 pt-2">
+                <FarNotice facilities={facilities} />
                 {visible.length === 0 && (
                   <div className="text-center py-12">
                     <p className="text-clay/30 font-body text-sm">No facilities match this filter</p>
                   </div>
                 )}
-
-                {visible.map((f, i) => (
-                  <div key={f.id} className="glass border border-veil/8 rounded-2xl p-4 space-y-2">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 mb-0.5">
-                          <span className="text-xs font-mono text-clay/25">#{i + 1}</span>
-                          <p className="text-sm font-body font-semibold text-clay leading-snug">{f.name}</p>
-                        </div>
-                        <p className="text-xs font-body text-clay/40 truncate">{f.address}</p>
-                        <p className="text-xs font-mono text-clay/25 mt-0.5">{f.state} State</p>
-                      </div>
-                      <span className={`text-sm font-mono font-bold px-2.5 py-1 rounded-xl flex-shrink-0 ${
-                        f.distanceKm < 5
-                          ? "text-forest-400 bg-forest-500/15 border border-forest-500/20"
-                          : "text-clay/50 bg-veil/5 border border-veil/8"
-                      }`}>
-                        {formatDistance(f.distanceKm)}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className={`text-xs font-mono px-2 py-0.5 rounded-full border ${TYPE_COLOR[f.type]}`}>
-                        {TYPE_LABEL[f.type]}
-                      </span>
-                      {f.emergency && (
-                        <span className="text-xs font-mono text-red-400/80 bg-red-500/8 border border-red-500/20 px-2 py-0.5 rounded-full">
-                          24h Emergency
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="flex items-center gap-4 pt-0.5">
-                      {f.phone && (
-                        <a href={`tel:${f.phone}`}
-                          className="flex items-center gap-1.5 text-xs font-body text-clay/40 hover:text-forest-400 transition-colors">
-                          <Phone size={11} />
-                          {f.phone}
-                        </a>
-                      )}
-                      <a
-                        href={`https://maps.google.com/maps?daddr=${f.lat},${f.lng}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center gap-1 text-xs font-body text-clay/40 hover:text-forest-400 transition-colors ml-auto"
-                      >
-                        <ExternalLink size={11} />
-                        Get directions
-                      </a>
-                    </div>
-                  </div>
-                ))}
+                {visible.map((f, i) => <FacilityCard key={f.id} f={f} rank={i + 1} />)}
               </div>
             </div>
           )}
         </div>
 
-        {/* Footer disclaimer */}
         {status !== "idle" && (
           <div className="px-6 py-3 border-t border-veil/5 flex-shrink-0">
-            <p className="text-xs font-body text-clay/20 text-center">
-              Distances are approximate. Call ahead to confirm opening hours before visiting.
-            </p>
+            <DataCredit />
           </div>
         )}
 
